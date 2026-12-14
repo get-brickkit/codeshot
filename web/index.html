@@ -51,16 +51,15 @@
         <aside id="inspector" aria-label="Settings">
           <section>
             <h2>Theme</h2>
-            <input id="theme-search" type="text" placeholder="Search themes" aria-label="Search themes" autocomplete="off" spellcheck="false" />
-            <div id="themes"></div>
-            <button id="edit-theme" type="button" hidden>Edit this theme</button>
+            <div class="row theme-row"><span id="theme" class="w-sel"></span><button id="edit-theme" type="button" class="icon" aria-label="Edit this theme" title="Edit this theme"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
           </section>
           <section>
             <h2>Appearance</h2>
             <div class="row"><span>Mode</span><div class="seg" id="mode" role="group" aria-label="Mode"><button type="button" value="dark">Dark</button><button type="button" value="light">Light</button></div></div>
             <div class="row"><span>Padding</span><div class="seg" id="padding" role="group" aria-label="Padding"></div></div>
             <div class="row"><span>Size</span><span id="size" class="w-sel"></span></div>
-            <label class="row check"><span>Background</span><input id="bg" type="checkbox" role="switch" /></label>
+            <label class="row check"><span>Background</span><input id="show-bg" type="checkbox" role="switch" /></label>
+            <label class="row check"><span>Ligatures</span><input id="ligatures" type="checkbox" role="switch" /></label>
             <label class="row check"><span>Line numbers</span><input id="lines" type="checkbox" role="switch" /></label>
           </section>
           <section>
@@ -97,6 +96,7 @@
         <div class="ed-foot">
           <button id="ed-save" type="button" class="primary">Save</button>
           <button id="ed-cancel" type="button">Cancel</button>
+          <button id="ed-reset" type="button">Reset to original</button>
           <button id="ed-export" type="button">Export JSON</button>
           <button id="ed-dup" type="button">Duplicate</button>
           <button id="ed-delete" type="button">Delete</button>

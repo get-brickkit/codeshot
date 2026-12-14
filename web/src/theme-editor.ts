@@ -6,7 +6,8 @@ import "@ui-sdk/web/popover";
 import { parseColor } from "./plaq/color";
 import { FONTS } from "./plaq/fonts";
 import { LOOKS } from "./plaq/looks";
-import { isDark } from "./plaq/theme";
+import { findTheme, isDark, THEMES } from "./plaq/theme";
+import { lookId } from "./plaq/looks";
 import { BASES, SYNTAX_KEYS, check, customs, entryOf, exportBlob, newUid, parseImport, previewDraft, refresh, remove, resolveFile, upsert, type CustomFile } from "./custom";
 import { mountSelect } from "./select";
 import { themeIcon } from "./logos";
@@ -44,6 +45,7 @@ let saved = false;
 export function initEditor(h: EditorHost) {
   host = h;
   $("ed-save").onclick = save;
+  $("ed-reset").onclick = reset;
   $("ed-cancel").onclick = () => (drawer.open = false);
   $("ed-delete").onclick = del;
   $("ed-dup").onclick = duplicate;
@@ -56,16 +58,33 @@ export function initEditor(h: EditorHost) {
   });
 }
 
-/** Opens the editor on a saved theme (by key), or on a new one starting from `base`. */
+/** The whole of a built-in theme as an editable file: background, font, syntax colors for each mode and its look. */
+function copyOf(id: string): CustomFile | null {
+  const t = THEMES.find((x) => x.id === id && x.frame !== "brick");
+  if (!t) return null;
+  const f: CustomFile = {
+    name: `${t.name} (edited)`,
+    extends: t.id,
+    background: { from: t.background.from, to: t.background.to },
+    syntax: clone(t.syntax),
+    look: { extends: lookId(t) },
+  };
+  if (t.font) f.font = t.font;
+  return f;
+}
+
+/** Opens the editor on a saved theme (by key), on a built-in theme (a custom copy is made, the built-in stays as it is),
+ *  or on a new one starting from `base`. */
 export function openEditor(key: string | null, base: string) {
   prevKey = host.key();
   saved = false;
   const entry = key ? entryOf(key) : undefined;
+  const builtin = !entry && key ? findTheme(key) : undefined;
   isNew = !entry;
   uid = entry?.uid ?? newUid();
-  draft = entry ? clone(entry.file) : { name: nextName(), extends: BASES.some((t) => t.id === base) ? base : "vercel" };
+  draft = entry ? clone(entry.file) : (builtin && copyOf(builtin.id)) || { name: nextName(), extends: BASES.some((t) => t.id === base) ? base : "vercel" };
   mode = isDark(resolveFile(uid, draft)) ? "dark" : "light";
-  $("ed-title").textContent = isNew ? "New theme" : "Edit theme";
+  $("ed-title").textContent = entry ? "Edit theme" : builtin ? `Edit ${builtin.name}` : "New theme";
   $("ed-delete").hidden = $("ed-dup").hidden = isNew;
   render();
   preview();
@@ -108,6 +127,13 @@ function del() {
   host.use(draft.extends);
   drawer.open = false;
   host.toast("Theme deleted");
+}
+/** Back to the built-in the theme starts from: every override goes, the name stays. */
+function reset() {
+  draft = { name: draft.name, extends: draft.extends };
+  render();
+  preview();
+  host.toast("Back to the original colors, window and font");
 }
 function duplicate() {
   const copy = { uid: newUid(), file: { ...clone(draft), name: `${draft.name} copy` } };

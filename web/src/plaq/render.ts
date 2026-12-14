@@ -33,6 +33,8 @@ export interface Options {
   size?: SizePreset;
   /** @font-face rules to inline, for export. */
   fontCss?: string;
+  /** Programming ligatures (OpenType calt and liga) in the code; on unless false. */
+  ligatures?: boolean;
 }
 export interface Rendered {
   svg: string; w: number; h: number; dither: Dither | null; fonts: FontId[];
@@ -167,7 +169,7 @@ export function renderSvg(o: Options): Rendered {
 
   const codeX = wx + st.padX + gutter;
   const hl = o.highlight ?? [];
-  s += `<g font-family="${family(font)}" font-size="${size}" letter-spacing="${LETTER_SPACING}" style="font-kerning:none;font-variant-ligatures:none">`;
+  s += `<g font-family="${family(font)}" font-size="${size}" letter-spacing="${LETTER_SPACING}" style="font-kerning:none;${o.ligatures === false ? 'font-variant-ligatures:none;font-feature-settings:\'calt\' 0,\'liga\' 0' : 'font-variant-ligatures:normal;font-feature-settings:\'calt\' 1,\'liga\' 1'}">`;
   for (let i = 0; i < rows.length; i++) {
     const top = wy + st.bar + st.padTop + i * st.line;
     const baseline = top + (st.line - (m.ascent - m.descent)) / 2 + m.ascent;
