@@ -3,7 +3,7 @@ import { createHighlighterCore, type HighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { parseColor } from "./color";
 import type { Token } from "./render";
-import { shikiTheme, type Theme } from "./theme";
+import { shikiTheme, themeKey, type Theme } from "./theme";
 
 type Grammar = () => Promise<{ default: unknown }>;
 /** id -> display name and grammar. Add a language by adding a line. */
@@ -57,7 +57,7 @@ export async function tokenize(code: string, lang: string, theme: Theme, dark: b
   const grammar = LANGS[lang]?.load;
   if (!grammar) return code.split("\n").map((text) => [{ text, color: null, bold: false }]);
   const hl = await highlighter();
-  const name = `${theme.id}-${dark ? "dark" : "light"}`;
+  const name = `${themeKey(theme)}-${theme.rev ?? 0}-${dark ? "dark" : "light"}`;
   if (!themes.has(name)) {
     await hl.loadTheme(shikiTheme(theme, dark, name));
     themes.add(name);

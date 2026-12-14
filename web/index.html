@@ -20,7 +20,7 @@
 
     <main class="wrap">
       <div class="bar" role="toolbar" aria-label="Image settings">
-        <span class="field"><span class="field-label">Theme</span><span id="theme" class="w-theme"></span></span>
+        <span class="field"><span class="field-label">Theme</span><span id="theme" class="w-theme"></span><button id="edit-theme" type="button" hidden>Edit</button></span>
         <button id="mode" type="button" aria-pressed="true"></button>
         <div class="seg" id="padding" role="group" aria-label="Padding"></div>
         <span class="field"><span class="field-label">Size</span><span id="size" class="w-size"></span></span>
@@ -70,6 +70,22 @@
       <p>plaq by <a href="https://brickkit.dev">Brick</a>. Made by <a href="https://x.com/chandra_7852">Chandra Prakash</a>. Brick is a TypeScript backend framework.</p>
       <p><a href="https://github.com/get-brickkit/plaq">GitHub</a> <button id="install" type="button" title="Copy"><code>cargo install --git https://github.com/get-brickkit/plaq</code></button></p>
     </footer>
+    <ui-drawer id="editor" side="right" modal="false" close-on-outside-press="false">
+      <ui-drawer-content hidden class="editor" aria-label="Theme editor">
+        <div class="ed-head">
+          <ui-drawer-title id="ed-title">New theme</ui-drawer-title>
+          <span class="ed-tools"><button id="ed-import-btn" type="button">Import file</button><input id="ed-import" type="file" accept="application/json,.json" hidden /></span>
+        </div>
+        <div id="ed-body" class="ed-body"></div>
+        <div class="ed-foot">
+          <button id="ed-save" type="button" class="primary">Save</button>
+          <button id="ed-cancel" type="button">Cancel</button>
+          <button id="ed-export" type="button">Export JSON</button>
+          <button id="ed-dup" type="button">Duplicate</button>
+          <button id="ed-delete" type="button">Delete</button>
+        </div>
+      </ui-drawer-content>
+    </ui-drawer>
     <div id="toast" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

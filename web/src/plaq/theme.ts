@@ -17,10 +17,17 @@ export interface Theme {
   watermark?: boolean;
   frame?: string;
   look?: unknown;
+  /** What a state, a select and a URL call this theme: a custom theme's own, since its `id` is its base theme's (the look follows it, as on the CLI). */
+  key?: string;
+  /** Bumped when a custom theme's colors change, so cached highlighting is not reused. */
+  rev?: number;
 }
 
 export const THEMES = [...(brandThemes as Theme[]), ...(raysoThemes as Theme[])];
-export const findTheme = (id: string) => THEMES.find((t) => t.id.toLowerCase() === id.toLowerCase());
+/** The themes made in the browser (see custom.ts). */
+export const CUSTOM: Theme[] = [];
+export const themeKey = (t: Theme) => t.key ?? t.id;
+export const findTheme = (id: string) => [...THEMES, ...CUSTOM].find((t) => themeKey(t).toLowerCase() === id.toLowerCase());
 
 export const isDark = (t: Theme, asked?: boolean): boolean => {
   const { dark, light } = t.syntax;

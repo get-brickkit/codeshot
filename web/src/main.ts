@@ -10,11 +10,13 @@ import { canFormat, formatCode } from "./plaq/format";
 import { decodeState, encodeState } from "./share";
 import "@ui-sdk/web/menu";
 import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } from "./plaq/render";
-import { findTheme, isDark, modes, THEMES, type Theme } from "./plaq/theme";
+import { CUSTOM, findTheme, isDark, modes, themeKey, THEMES, type Theme } from "./plaq/theme";
 import { parseColor } from "./plaq/color";
 import { mountSelect } from "./select";
 import { themeIcon } from "./logos";
 import { applyChrome } from "./chrome";
+import { CUSTOM_NEW, customs, entryOf, loadCustoms, newUid, upsert } from "./custom";
+import { initEditor, onEditorMode, openEditor } from "./theme-editor";
 
 interface State {
   code: string;
@@ -64,6 +66,7 @@ function sanitize(v: Partial<State>): State {
   s.lines = s.lines === null ? null : bool(s.lines, false);
   return s;
 }
+loadCustoms();
 const state: State = (() => {
   try {
     return sanitize(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
@@ -75,7 +78,7 @@ let blocks: Block[] = [];
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
-  mode: $<HTMLButtonElement>("mode"), padding: $("padding"), 
+  mode: $<HTMLButtonElement>("mode"), edit: $<HTMLButtonElement>("edit-theme"), padding: $("padding"), 
   lines: $<HTMLInputElement>("lines"), title: $<HTMLInputElement>("title"),
   mask: $<HTMLButtonElement>("mask"), alt: $("alt"), all: $("all"), format: $<HTMLButtonElement>("format"), export: $<HTMLButtonElement>("export"), menu: $("menu"), scale: $("scale"),
   stage: $("stage"), fit: $("fit"), sheet: $("sheet"), svg: $("svg"), dither: $<HTMLCanvasElement>("dither"), code: $<HTMLTextAreaElement>("code"),
@@ -170,14 +173,26 @@ new ResizeObserver(fit).observe(el.stage);
 
 // ---- controls -----------------------------------------------------------------------------
 
-const items = (ts: Theme[]) => ts.map((t) => ({ value: t.id, label: t.name, icon: themeIcon(t) }));
+const items = (ts: Theme[]) => ts.map((t) => ({ value: themeKey(t), label: t.name, icon: themeIcon(t) }));
+const PLUS = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+const themeGroups = () => [
+  { items: [{ value: CUSTOM_NEW, label: "New theme…", icon: PLUS }] },
+  { label: "Yours", items: items(CUSTOM) },
+  { label: "Brick", items: items(THEMES.filter((t) => t.frame === "brick")) },
+  { label: "Partners", items: items(THEMES.filter((t) => t.partner)) },
+  { label: "ray.so", items: items(THEMES.filter((t) => t.frame !== "brick" && !t.partner)) },
+].filter((g) => g.items.length);
+const onTheme = (v: string) => {
+  if (v === CUSTOM_NEW) {
+    select.theme.value = state.theme;
+    return openEditor(null, theme().id);
+  }
+  state.theme = v;
+  change();
+};
 const title = (f: string) => f.split("-").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
 const select = {
-  theme: mountSelect($("theme"), "Theme", [
-    { label: "Brick", items: items(THEMES.filter((t) => t.frame === "brick")) },
-    { label: "Partners", items: items(THEMES.filter((t) => t.partner)) },
-    { label: "ray.so", items: items(THEMES.filter((t) => t.frame !== "brick" && !t.partner)) },
-  ].filter((g) => g.items.length), (v) => ((state.theme = v), change())),
+  theme: mountSelect($("theme"), "Theme", themeGroups(), onTheme),
   size: mountSelect($("size"), "Size", [{ items: [{ value: "auto", label: "Auto" }, { value: "x", label: "X post (16:9)" }, { value: "square", label: "Square" }] }],
     (v) => ((state.size = v as SizePreset), change())),
   lang: mountSelect($("lang"), "Language", [{ items: [{ value: "auto", label: "Auto" }] }, { items: Object.entries(LANGS).map(([id, l]) => ({ value: id, label: l.name })) }],
@@ -190,7 +205,7 @@ for (const p of PADDINGS) el.padding.append(Object.assign(document.createElement
 let worn = "";
 function sync() {
   const t = theme();
-  if (!THEMES.includes(t)) state.theme = "brick";
+  if (!findTheme(state.theme)) state.theme = "brick";
   select.theme.value = state.theme;
   const dark = isDark(theme(), state.dark);
   el.mode.textContent = dark ? "Dark" : "Light";
@@ -200,6 +215,7 @@ function sync() {
   select.size.value = state.size;
   select.lang.value = state.lang;
   select.font.value = state.font;
+  el.edit.hidden = !state.theme.startsWith("custom:");
   el.lines.checked = state.lines ?? !!theme().lineNumbers;
   el.title.value = state.title;
   const secrets = hasSecrets(state.code);
@@ -212,7 +228,7 @@ function sync() {
   if ((el.scale as unknown as { value: string }).value !== String(state.scale)) (el.scale as unknown as { value: string }).value = String(state.scale);
   el.format.disabled = !canFormat(language());
   document.documentElement.dataset.lang = language();
-  const wear = `${state.theme}/${dark}`;
+  const wear = `${state.theme}/${t.rev ?? 0}/${dark}`;
   if (wear !== worn) {
     worn = wear;
     applyChrome(theme(), state.dark);
@@ -241,6 +257,17 @@ el.code.onkeydown = (e) => {
   e.preventDefault();
   document.execCommand("insertText", false, "  ");
 };
+
+const rebuildThemes = () => (select.theme = mountSelect($("theme"), "Theme", themeGroups(), onTheme));
+el.edit.onclick = () => openEditor(state.theme, theme().id);
+initEditor({
+  key: () => state.theme,
+  use: (key) => ((state.theme = key), change()),
+  redraw: () => change(),
+  changed: () => (rebuildThemes(), sync()),
+  toast: (m) => toast(m),
+});
+onEditorMode((dark) => ((state.dark = dark), change()));
 
 // ---- paste, copy, download ----------------------------------------------------------------
 
@@ -336,7 +363,7 @@ async function copyAlt() {
 }
 async function copyUrl() {
   try {
-    await navigator.clipboard.writeText(location.origin + location.pathname + (await encodeState(state)));
+    await navigator.clipboard.writeText(location.origin + location.pathname + (await encodeState({ ...state, custom: entryOf(state.theme) })));
     toast("URL copied");
   } catch (e) {
     toast(`Could not copy: ${(e as Error).message}`);
@@ -417,7 +444,18 @@ requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElemen
 async function fromHash() {
   const shared = await decodeState(location.hash);
   if (shared === null) return;
-  Object.assign(state, sanitize(shared as Partial<State>));
+  // A custom theme in the URL joins the user's own; one that clashes with a different local theme gets a new id.
+  const { custom, ...rest } = shared as Partial<State> & { custom?: { uid: string; file: Parameters<typeof upsert>[0]["file"] } };
+  if (custom && typeof custom.uid === "string") {
+    const mine = customs.find((c) => c.uid === custom.uid);
+    if (mine && JSON.stringify(mine.file) !== JSON.stringify(custom.file)) {
+      const uid = newUid();
+      upsert({ uid, file: { ...custom.file, name: `${custom.file.name} (shared)` } });
+      if (rest.theme === `custom:${custom.uid}`) rest.theme = `custom:${uid}`;
+    } else if (!mine) upsert(custom);
+    rebuildThemes();
+  }
+  Object.assign(state, sanitize(rest));
   history.replaceState(null, "", location.pathname + location.search);
   blocks = [];
   change();
