@@ -83,10 +83,8 @@ kbd { font: 400 12px/1 var(--mono); border: 1px solid var(--border); border-radi
 #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 4px; font: 400 13px/1.3 var(--mono); transition: opacity 160ms, transform 160ms; }
 #toast[data-show] { opacity: 1; transform: translate(-50%, 0); }
 
-html[data-ready] *, html[data-ready] *::before, html[data-ready] *::after { transition-property: background-color, border-color, color, fill, stroke, opacity, transform, scale; transition-duration: 200ms; }
 @media (prefers-reduced-motion: reduce) {
-  html[data-ready] *, html[data-ready] *::before, html[data-ready] *::after { transition: none; }
-  button, #toast { transition: none; }
+    button, #toast { transition: none; }
   button:active:not(:disabled) { transform: none; }
 }
 
@@ -148,8 +146,6 @@ ui-menu-item > :is(kbd, [data-slot="kbd"], [data-slot="shortcut"]), ui-menu-item
 .keys { display: inline-flex; gap: 3px; }
 .keys kbd { min-width: 20px; text-align: center; padding: 3px 5px; color: var(--muted); }
 
-/* The mark is light on dark; on a light page it is inverted. */
-html[data-mode="light"] :is(.brand, .foot-brand) img { filter: invert(1) brightness(0.9); }
 
 /* Theme editor: a side drawer that leaves the page usable, so the image previews live. */
 .editor { position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 100vw); display: flex; flex-direction: column; background: var(--card); border-left: 1px solid var(--border); box-shadow: -12px 0 32px -12px rgb(0 0 0 / 0.5); color: var(--ink); font: 400 13px/1.4 var(--mono); }

@@ -13,7 +13,6 @@ import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } fro
 import { CUSTOM, findTheme, isDark, modes, themeColor, themeKey, THEMES, type Theme } from "./plaq/theme";
 import { mountSelect } from "./select";
 import { themeIcon } from "./logos";
-import { applyChrome } from "./chrome";
 import { customs, entryOf, loadCustoms, newUid, upsert } from "./custom";
 import { initEditor, onEditorMode, openEditor } from "./theme-editor";
 
@@ -246,9 +245,7 @@ el.themes.onclick = (e) => {
   change();
 };
 
-let worn = "";
 function sync() {
-  const t = theme();
   if (!findTheme(state.theme)) state.theme = "brick";
   const dark = isDark(theme(), state.dark);
   for (const b of el.themes.querySelectorAll<HTMLElement>(".tile[data-key]")) b.setAttribute("aria-pressed", String(b.dataset.key === state.theme));
@@ -273,11 +270,6 @@ function sync() {
   if ((el.scale as unknown as { value: string }).value !== String(state.scale)) (el.scale as unknown as { value: string }).value = String(state.scale);
   el.format.disabled = !canFormat(language());
   document.documentElement.dataset.lang = language();
-  const wear = `${state.theme}/${t.rev ?? 0}/${dark}`;
-  if (wear !== worn) {
-    worn = wear;
-    applyChrome(theme(), state.dark);
-  }
 }
 function change() {
   save();
@@ -503,8 +495,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Colors glide between themes, but the first paint does not.
-requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.ready = "")));
 
 /** A shared URL wins over what is stored; the hash is cleared so a later reload keeps the user's edits. */
 async function fromHash() {
