@@ -9,6 +9,7 @@ import { toPng, SCALE } from "./plaq/raster";
 import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } from "./plaq/render";
 import { findTheme, isDark, modes, THEMES, type Theme } from "./plaq/theme";
 import { parseColor } from "./plaq/color";
+import { mountSelect } from "./select";
 
 interface State {
   code: string;
@@ -24,16 +25,19 @@ interface State {
 }
 interface Block { lang?: string; title?: string; code: string }
 
-const SAMPLE = `import { Effect } from "effect"
-
-// Every route is an Effect, so errors stay typed.
-export const getOrder = Brick.get("/orders/:id", (ctx) =>
-  Effect.gen(function* () {
-    const order = yield* Orders.find(ctx.params.id)
-    if (!order) return yield* Effect.fail(new NotFound({ id: ctx.params.id }))
-    return { id: order.id, total: order.total * 1.2, paid: true }
-  }),
-)`;
+const SAMPLE = `export const ship = orders.action({
+  name: "ship",
+  input: Schema.Struct({ id: Schema.String }),
+  output: Schema.Struct({ status: Schema.String }),
+  errors: [AlreadyShipped],
+  execute: function* ({ input, ctx }) {
+    const [order] = yield* ctx.db.select().from(table)
+      .where(eq(table.id, input.id));
+    if (order?.status === "shipped")
+      return yield* new AlreadyShipped({ message: "Already shipped" });
+    return { status: "shipped" };
+  },
+});`;
 
 const KEY = "plaq:v1";
 const DEFAULTS: State = { code: SAMPLE, theme: "brick", dark: true, padding: 64, size: "auto", lang: "auto", font: "theme", lines: false, title: "", mask: true };
@@ -48,8 +52,8 @@ let blocks: Block[] = [];
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
-  theme: $<HTMLSelectElement>("theme"), mode: $<HTMLButtonElement>("mode"), padding: $("padding"), size: $<HTMLSelectElement>("size"),
-  lang: $<HTMLSelectElement>("lang"), font: $<HTMLSelectElement>("font"), lines: $<HTMLInputElement>("lines"), title: $<HTMLInputElement>("title"),
+  mode: $<HTMLButtonElement>("mode"), padding: $("padding"), 
+  lines: $<HTMLInputElement>("lines"), title: $<HTMLInputElement>("title"),
   mask: $<HTMLButtonElement>("mask"), alt: $<HTMLButtonElement>("alt"), all: $<HTMLButtonElement>("all"), dl: $<HTMLButtonElement>("dl"), copy: $<HTMLButtonElement>("copy"),
   stage: $("stage"), fit: $("fit"), sheet: $("sheet"), svg: $("svg"), dither: $<HTMLCanvasElement>("dither"), code: $<HTMLTextAreaElement>("code"),
   toast: $("toast"), kbd: $("kbd"), install: $("install"), field: $<HTMLCanvasElement>("field"),
@@ -136,35 +140,36 @@ new ResizeObserver(fit).observe(el.stage);
 
 // ---- controls -----------------------------------------------------------------------------
 
-const opt = (v: string, text: string) => Object.assign(document.createElement("option"), { value: v, textContent: text });
-const group = (label: string, items: Theme[]) => {
-  const g = document.createElement("optgroup");
-  g.label = label;
-  for (const t of items) g.append(opt(t.id, t.name));
-  return g;
-};
 const supported = THEMES.filter((t) => lookId(t));
-el.theme.append(
-  group("Brick", supported.filter((t) => t.frame === "brick")),
-  group("Partners", supported.filter((t) => t.partner)),
-  group("ray.so", supported.filter((t) => t.frame !== "brick" && !t.partner)),
-);
-el.lang.append(opt("auto", "Auto"), ...Object.entries(LANGS).map(([id, l]) => opt(id, l.name)));
-el.font.append(opt("theme", "Theme's"), ...FONTS.map((f) => opt(f, f.split("-").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" "))));
+const items = (ts: Theme[]) => ts.map((t) => ({ value: t.id, label: t.name }));
+const title = (f: string) => f.split("-").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
+const select = {
+  theme: mountSelect($("theme"), "Theme", [
+    { label: "Brick", items: items(supported.filter((t) => t.frame === "brick")) },
+    { label: "Partners", items: items(supported.filter((t) => t.partner)) },
+    { label: "ray.so", items: items(supported.filter((t) => t.frame !== "brick" && !t.partner)) },
+  ].filter((g) => g.items.length), (v) => ((state.theme = v), change())),
+  size: mountSelect($("size"), "Size", [{ items: [{ value: "auto", label: "Auto" }, { value: "x", label: "X post (16:9)" }, { value: "square", label: "Square" }] }],
+    (v) => ((state.size = v as SizePreset), change())),
+  lang: mountSelect($("lang"), "Language", [{ items: [{ value: "auto", label: "Auto" }] }, { items: Object.entries(LANGS).map(([id, l]) => ({ value: id, label: l.name })) }],
+    (v) => ((state.lang = v), change())),
+  font: mountSelect($("font"), "Font", [{ items: [{ value: "theme", label: "Theme's" }] }, { items: FONTS.map((f) => ({ value: f, label: title(f) })) }],
+    (v) => ((state.font = v), change())),
+};
 for (const p of PADDINGS) el.padding.append(Object.assign(document.createElement("button"), { type: "button", textContent: String(p), value: String(p) }));
 
 function sync() {
   const t = theme();
   if (!supported.includes(t)) state.theme = "brick";
-  el.theme.value = state.theme;
+  select.theme.value = state.theme;
   const dark = isDark(theme(), state.dark);
   el.mode.textContent = dark ? "Dark" : "Light";
   el.mode.setAttribute("aria-pressed", String(dark));
   el.mode.disabled = modes(theme()) < 2;
   for (const b of el.padding.children as HTMLCollectionOf<HTMLButtonElement>) b.setAttribute("aria-pressed", String(+b.value === state.padding));
-  el.size.value = state.size;
-  el.lang.value = state.lang;
-  el.font.value = state.font;
+  select.size.value = state.size;
+  select.lang.value = state.lang;
+  select.font.value = state.font;
   el.lines.checked = state.lines;
   el.title.value = state.title;
   const secrets = hasSecrets(state.code);
@@ -181,15 +186,11 @@ function change() {
   schedule();
 }
 
-el.theme.onchange = () => ((state.theme = el.theme.value), change());
 el.mode.onclick = () => ((state.dark = !isDark(theme(), state.dark)), change());
 el.padding.onclick = (e) => {
   const v = (e.target as HTMLButtonElement).value;
   if (v) ((state.padding = +v), change());
 };
-el.size.onchange = () => ((state.size = el.size.value as SizePreset), change());
-el.lang.onchange = () => ((state.lang = el.lang.value), change());
-el.font.onchange = () => ((state.font = el.font.value), change());
 el.lines.onchange = () => ((state.lines = el.lines.checked), change());
 el.title.oninput = () => ((state.title = el.title.value), change());
 el.mask.onclick = () => ((state.mask = !state.mask), change());
@@ -237,7 +238,7 @@ document.addEventListener("paste", (e) => {
   // Inside the editor a paste is an edit, unless it replaces everything.
   const t = e.target;
   if (t === el.code && !(el.code.selectionStart === 0 && el.code.selectionEnd === el.code.value.length)) return;
-  if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement) return;
+  if (t instanceof HTMLInputElement || (t instanceof Element && t.closest("ui-select, ui-select-content"))) return;
   e.preventDefault();
   el.code.blur();
   load(text);

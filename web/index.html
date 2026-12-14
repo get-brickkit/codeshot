@@ -20,18 +20,12 @@
 
     <main class="wrap">
       <div class="bar" role="toolbar" aria-label="Image settings">
-        <label>Theme <select id="theme"></select></label>
+        <span class="field"><span class="field-label">Theme</span><span id="theme" class="w-theme"></span></span>
         <button id="mode" type="button" aria-pressed="true"></button>
         <div class="seg" id="padding" role="group" aria-label="Padding"></div>
-        <label>Size
-          <select id="size">
-            <option value="auto">Auto</option>
-            <option value="x">X post (16:9)</option>
-            <option value="square">Square</option>
-          </select>
-        </label>
-        <label>Language <select id="lang"></select></label>
-        <label>Font <select id="font"></select></label>
+        <span class="field"><span class="field-label">Size</span><span id="size" class="w-size"></span></span>
+        <span class="field"><span class="field-label">Language</span><span id="lang" class="w-lang"></span></span>
+        <span class="field"><span class="field-label">Font</span><span id="font" class="w-font"></span></span>
         <label class="check"><input id="lines" type="checkbox" /> Line numbers</label>
         <input id="title" type="text" placeholder="Title" aria-label="Window title" maxlength="60" spellcheck="false" />
         <span class="grow"></span>
