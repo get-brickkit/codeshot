@@ -13,7 +13,7 @@ import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } fro
 import { CUSTOM, findTheme, isDark, modes, themeKey, THEMES, type Theme } from "./plaq/theme";
 import { mountSelect } from "./select";
 import { themeIcon } from "./logos";
-import { CUSTOM_NEW, customs, entryOf, loadCustoms, newUid, upsert } from "./custom";
+import { check, CUSTOM_NEW, customs, entryOf, loadCustoms, newUid, upsert } from "./custom";
 import { initEditor, onEditorMode, openEditor } from "./theme-editor";
 
 interface State {
@@ -486,7 +486,7 @@ async function fromHash() {
   if (shared === null) return;
   // A custom theme in the URL joins the user's own; one that clashes with a different local theme gets a new id.
   const { custom, ...rest } = shared as Partial<State> & { custom?: { uid: string; file: Parameters<typeof upsert>[0]["file"] } };
-  if (custom && typeof custom.uid === "string") {
+  if (custom && typeof custom.uid === "string" && check(custom.file) === null) {
     const mine = customs.find((c) => c.uid === custom.uid);
     if (mine && JSON.stringify(mine.file) !== JSON.stringify(custom.file)) {
       const uid = newUid();

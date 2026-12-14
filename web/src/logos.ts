@@ -15,9 +15,11 @@ function inline(id: string, svg: string) {
 
 const brick = `<svg viewBox="0 0 1254 1254" fill="currentColor" aria-hidden="true" focusable="false">${LOGO.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
 
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export function themeIcon(t: Theme): string {
   if (t.frame === "brick") return brick;
   const logo = raw[t.id];
   if (logo) return inline(t.id, logo);
-  return `<span class="swatch" style="background:linear-gradient(140deg,${t.background.from},${t.background.to})"></span>`;
+  return `<span class="swatch" style="background:linear-gradient(140deg,${esc(t.background.from)},${esc(t.background.to)})"></span>`;
 }

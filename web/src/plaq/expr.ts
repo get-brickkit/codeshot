@@ -142,4 +142,6 @@ export function parseTemplate(src: string): Template {
   out.push(rest);
   return out;
 }
-export const evalTemplate = (t: Template, g: Geom) => t.map((p) => (typeof p === "string" ? p : fmt(evaluate(p, g)))).join("");
+/** Template text goes into an attribute, so a shared look cannot close the quote or open a tag. */
+const attr = (s: string) => s.replace(/[&"<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+export const evalTemplate = (t: Template, g: Geom) => t.map((p) => (typeof p === "string" ? attr(p) : fmt(evaluate(p, g)))).join("");
