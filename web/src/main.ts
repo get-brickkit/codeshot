@@ -14,6 +14,7 @@ import { findTheme, isDark, modes, THEMES, type Theme } from "./plaq/theme";
 import { parseColor } from "./plaq/color";
 import { mountSelect } from "./select";
 import { themeIcon } from "./logos";
+import { applyChrome } from "./chrome";
 
 interface State {
   code: string;
@@ -281,6 +282,7 @@ const select = {
 };
 for (const p of PADDINGS) el.padding.append(Object.assign(document.createElement("button"), { type: "button", textContent: String(p), value: String(p) }));
 
+let worn = "";
 function sync() {
   const t = theme();
   if (!THEMES.includes(t)) state.theme = "brick";
@@ -305,6 +307,12 @@ function sync() {
   if ((el.scale as unknown as { value: string }).value !== String(state.scale)) (el.scale as unknown as { value: string }).value = String(state.scale);
   el.format.disabled = !canFormat(language());
   document.documentElement.dataset.lang = language();
+  const wear = `${state.theme}/${dark}`;
+  if (wear !== worn) {
+    worn = wear;
+    applyChrome(theme(), state.dark);
+    paintField();
+  }
 }
 function change() {
   save();
@@ -502,6 +510,8 @@ function paintField() {
   el.field.getContext("2d")!.putImageData(ditherCells(cols, rows, bg, accent, (x, y) => Math.exp(-(((y - 0.15) / 0.3) ** 2)) * (0.15 + 0.85 * x ** 1.4)), 0, 0);
 }
 new ResizeObserver(paintField).observe(el.field.parentElement!);
+// Colors glide between themes, but the first paint does not.
+requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.ready = "")));
 
 /** A shared URL wins over what is stored; the hash is cleared so a later reload keeps the user's edits. */
 async function fromHash() {
