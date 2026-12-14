@@ -1,0 +1,38 @@
+{
+  "extends": "rayso",
+  "background": "none",
+  "window": {"shadows": [[4, 6, 0, "rgba(0,0,0,0.05)"]]},
+  "under": [
+    {
+      "when": "background",
+      "rect": {"x": 0, "y": 0, "w": "w", "h": "h", "fill": {"dark": "#0e0e0e", "light": "#f6f6f6"}}
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": "w",
+        "h": "h",
+        "fill": {
+          "pattern": {
+            "x": -8.5,
+            "y": -8.5,
+            "w": 17,
+            "h": 17,
+            "shapes": [
+              {
+                "circle": {
+                  "x": 8.5,
+                  "y": 8.5,
+                  "r": 1,
+                  "fill": {"dark": "rgba(255,255,255,0.09)", "light": "rgba(0,0,0,0.12)"}
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

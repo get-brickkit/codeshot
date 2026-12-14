@@ -1,0 +1,26 @@
+{
+  "extends": "rayso",
+  "background": {"solid": {"dark": "#000000", "light": "#f8fafc"}},
+  "window": {
+    "radius": 0,
+    "fill": {"dark": "#0f0f0f", "light": "#ffffff"},
+    "rings": [[-0.5, 1, {"dark": "rgba(197,211,232,0.16)", "light": "rgba(70,99,159,0.24)"}]],
+    "shadows": []
+  },
+  "bar": {"height": 31, "cy": 21, "dots": {"x": 24}},
+  "title": {"mono": true, "size": 14, "spacing": 0},
+  "code": {"pad": [16, 17, 16]},
+  "colors": {"grid": {"dark": "rgba(197,211,232,0.12)", "light": "rgba(70,99,159,0.08)"}},
+  "under": [
+    {"when": "background", "rect": {"x": "w * 1 / 8", "y": 0, "w": 1, "h": "h", "fill": "grid"}},
+    {"when": "background", "rect": {"x": "w * 2 / 8", "y": 0, "w": 1, "h": "h", "fill": "grid"}},
+    {"when": "background", "rect": {"x": "w * 3 / 8", "y": 0, "w": 1, "h": "h", "fill": "grid"}},
+    {"when": "background", "rect": {"x": "w * 4 / 8", "y": 0, "w": 1, "h": "h", "fill": "grid"}},
+    {"when": "background", "rect": {"x": "w * 5 / 8", "y": 0, "w": 1, "h": "h", "fill": "grid"}},
+    {"when": "background", "rect": {"x": "w * 6 / 8", "y": 0, "w": 1, "h": "h", "fill": "grid"}},
+    {"when": "background", "rect": {"x": "w * 7 / 8", "y": 0, "w": 1, "h": "h", "fill": "grid"}},
+    {"when": "background", "rect": {"x": 0, "y": "h * 1 / 4", "w": "w", "h": 1, "fill": "grid"}},
+    {"when": "background", "rect": {"x": 0, "y": "h * 2 / 4", "w": "w", "h": 1, "fill": "grid"}},
+    {"when": "background", "rect": {"x": 0, "y": "h * 3 / 4", "w": "w", "h": 1, "fill": "grid"}}
+  ]
+}

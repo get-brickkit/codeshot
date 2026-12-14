@@ -1,0 +1,86 @@
+{
+  "extends": "rayso",
+  "background": {"solid": {"dark": "#111111", "light": "#ffffff"}},
+  "window": {"radius": 24, "fill": "rgba(0,0,0,0)", "rings": [], "shadows": []},
+  "bar": {"height": 0, "dots": {"r": 0}},
+  "code": {"pad": [16, 16, 16]},
+  "colors": {"line": {"dark": "#353535", "light": "#e5e7eb"}, "dot": {"dark": "#ffffff", "light": "#000000"}},
+  "under": [
+    {
+      "when": "background",
+      "group": {
+        "clip": {
+          "path": {
+            "d": "M0 0H{w}V{h}H0Z M{wx + 24} {wy}H{wx + win_w - 24}A24 24 0 0 1 {wx + win_w} {wy + 24}V{wy + win_h - 24}A24 24 0 0 1 {wx + win_w - 24} {wy + win_h}H{wx + 24}A24 24 0 0 1 {wx} {wy + win_h - 24}V{wy + 24}A24 24 0 0 1 {wx + 24} {wy}Z",
+            "fill": "#000",
+            "evenodd": true
+          }
+        },
+        "children": [
+          {"rect": {"x": "wx - 150", "y": "wy", "w": "max(1200, win_w + 300)", "h": 1, "fill": "line"}},
+          {
+            "rect": {
+              "x": "wx - 150",
+              "y": "wy + win_h / 2 - 0.5",
+              "w": "max(1200, win_w + 300)",
+              "h": 1,
+              "fill": "line"
+            }
+          },
+          {
+            "rect": {"x": "wx - 150", "y": "wy + win_h - 1", "w": "max(1200, win_w + 300)", "h": 1, "fill": "line"}
+          },
+          {"rect": {"x": "wx", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line"}},
+          {"rect": {"x": "wx + win_w / 2 - 0.5", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line"}},
+          {"rect": {"x": "wx + win_w - 1", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line"}},
+          {
+            "group": {
+              "transform": "rotate(-45 {wx + 1} {wy})",
+              "children": [{"rect": {"x": "wx", "y": "wy - 200", "w": 1, "h": 200, "fill": "line"}}]
+            }
+          },
+          {
+            "group": {
+              "transform": "rotate(45 {wx + win_w - 1} {wy})",
+              "children": [{"rect": {"x": "wx + win_w - 1", "y": "wy - 200", "w": 1, "h": 200, "fill": "line"}}]
+            }
+          },
+          {
+            "group": {
+              "transform": "rotate(-45 {wx + win_w - 1} {wy + win_h})",
+              "children": [{"rect": {"x": "wx + win_w - 1", "y": "wy + win_h", "w": 1, "h": 200, "fill": "line"}}]
+            }
+          },
+          {
+            "group": {
+              "transform": "rotate(45 {wx + 1} {wy + win_h})",
+              "children": [{"rect": {"x": "wx", "y": "wy + win_h", "w": 1, "h": 200, "fill": "line"}}]
+            }
+          },
+          {
+            "circle": {
+              "x": "wx + win_w / 2",
+              "y": "wy + win_h / 2",
+              "r": "sqrt(win_w * win_w + win_h * win_h) / 2 - 0.5",
+              "stroke": "line",
+              "stroke_width": 1
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "over": [
+    {
+      "when": "background",
+      "rect": {"x": "wx + 0.5", "y": "wy + 0.5", "w": "win_w - 1", "h": "win_h - 1", "r": 23.5, "stroke": "line"}
+    },
+    {"when": "background", "rect": {"x": "wx - 1", "y": "wy - 1", "w": 3, "h": 3, "fill": "dot"}},
+    {"when": "background", "rect": {"x": "wx + win_w - 2", "y": "wy - 1", "w": 3, "h": 3, "fill": "dot"}},
+    {"when": "background", "rect": {"x": "wx - 1", "y": "wy + win_h - 2", "w": 3, "h": 3, "fill": "dot"}},
+    {
+      "when": "background",
+      "rect": {"x": "wx + win_w - 2", "y": "wy + win_h - 2", "w": 3, "h": 3, "fill": "dot"}
+    }
+  ]
+}

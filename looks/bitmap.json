@@ -1,0 +1,12 @@
+{
+  "extends": "rayso",
+  "background": "none",
+  "window": {"fill": {"dark": "rgba(0,0,0,0.88)", "light": "rgba(255,255,255,0.95)"}},
+  "under": [
+    {"when": "background", "rect": {"x": 0, "y": 0, "w": "w", "h": "h", "fill": "#000"}},
+    {
+      "when": "background",
+      "image": {"asset": "manifesto.png", "x": 0, "y": 0, "w": "w", "h": "w * 1641 / 1840", "fit": "fill"}
+    }
+  ]
+}

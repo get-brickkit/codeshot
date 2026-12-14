@@ -121,9 +121,7 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     });
     let geom = frames::Geom { title, dark, background: o.background, w, h, padding: p, wx, wy, win_w, win_h };
     let shadows = o.background || st.shadows_without_background;
-    let mut decor = look.decorate.map(|f| f(&geom)).unwrap_or_default();
-    decor.under += &looks::draw(&look.under, &geom);
-    decor.over += &looks::draw(&look.over, &geom);
+    let (under, over) = (looks::draw(&look.under, &geom, "u"), looks::draw(&look.over, &geom, "o"));
 
     if o.background {
         s.push_str("<defs>");
@@ -166,7 +164,7 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
             Background::Custom => {}
         }
     }
-    s.push_str(&decor.under);
+    s.push_str(&under);
     if shadows && !st.shadows.is_empty() {
         // A box-shadow is not drawn under its box, so the shadows are masked to outside the window.
         let _ = write!(
@@ -258,7 +256,7 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
         }
     }
 
-    s.push_str(&decor.over);
+    s.push_str(&over);
 
     if o.background && theme.watermark && o.padding >= 32 {
         // The mark sits on the background: the Brick theme's follows its mode, the others' are fixed.

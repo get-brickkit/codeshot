@@ -1,0 +1,50 @@
+{
+  "extends": "rayso",
+  "background": {"solid": {"dark": "#151d26", "light": "#ffffff"}},
+  "window": {"fill": "rgba(0,0,0,0)", "rings": [], "shadows": []},
+  "bar": {"height": 0, "dots": {"r": 0}},
+  "code": {"pad": [16, 16, 16], "line_number": {"dark": "rgba(255,255,255,0.2)", "light": "rgba(0,0,0,0.2)"}},
+  "colors": {"line": {"dark": "#233242", "light": "#d2d2d2"}},
+  "under": [
+    {
+      "when": "background",
+      "rect": {
+        "x": "max(wx - 150, 0)",
+        "y": "wy",
+        "w": "min(max(wx + 1050, wx + win_w + 150), w) - max(wx - 150, 0)",
+        "h": 1,
+        "fill": "line"
+      }
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": "max(wx - 150, 0)",
+        "y": "wy + win_h - 1",
+        "w": "min(max(wx + 1050, wx + win_w + 150), w) - max(wx - 150, 0)",
+        "h": 1,
+        "fill": "line"
+      }
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": "wx",
+        "y": "max(wy - 150, 0)",
+        "w": 1,
+        "h": "min(wy + win_h + 150, h) - max(wy - 150, 0)",
+        "fill": "line"
+      }
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": "wx + win_w - 1",
+        "y": "max(wy - 150, 0)",
+        "w": 1,
+        "h": "min(wy + win_h + 150, h) - max(wy - 150, 0)",
+        "fill": "line"
+      }
+    }
+  ]
+}

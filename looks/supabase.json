@@ -1,0 +1,12 @@
+{
+  "extends": "rayso",
+  "background": {"solid": {"dark": "#121212", "light": "#fcfcfc"}},
+  "window": {
+    "radius": 6,
+    "fill": {"dark": "#171717", "light": "#f8f8f8"},
+    "rings": [[-0.5, 1, {"dark": "#292929", "light": "#dfdfdf"}]],
+    "shadows": []
+  },
+  "bar": {"height": 0, "dots": {"r": 0}},
+  "code": {"pad": [17, 17, 17]}
+}
