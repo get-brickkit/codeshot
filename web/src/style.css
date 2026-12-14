@@ -225,8 +225,8 @@ input[role="switch"]:checked::after { transform: translateX(14px); background: v
 @media (max-width: 899px) {
   .only-small { display: inline-flex; align-items: center; }
   .body { grid-template-columns: minmax(0, 1fr); }
-  #inspector { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 72dvh; border: 1px solid var(--border); border-radius: 12px 12px 0 0; translate: 0 105%; transition: translate 200ms; box-shadow: 0 -12px 32px -8px rgb(0 0 0 / 0.5); }
-  #inspector[data-open] { translate: 0 0; }
+  #inspector { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 72dvh; border: 1px solid var(--border); border-radius: 12px 12px 0 0; translate: 0 105%; visibility: hidden; transition: translate 200ms, visibility 0s 200ms; box-shadow: 0 -12px 32px -8px rgb(0 0 0 / 0.5); }
+  #inspector[data-open] { translate: 0 0; visibility: visible; transition: translate 200ms; }
   #sheet-scrim { position: fixed; inset: 0; z-index: 19; background: rgb(0 0 0 / 0.4); }
   #sheet-scrim[hidden] { display: none; }
   .stage-hint { display: none; }
