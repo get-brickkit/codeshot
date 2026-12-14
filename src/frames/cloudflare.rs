@@ -1,8 +1,7 @@
 //! ray.so's CloudflareFrame: a square window with a ruled file-name header, framed by gridlines that run past it.
 
-use super::{Background, Decor, Geom, Look, hex};
+use super::{Background, Label, Decor, Geom, Look, hex};
 use crate::color::Rgba;
-use crate::fonts::{self, Face};
 use crate::theme::Theme;
 use std::fmt::Write;
 
@@ -25,6 +24,7 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     s.rings.clear();
     s.shadows.clear();
     look.background = Background::Solid(hex(if dark { "#0c0c0c" } else { "#f5f5f5" }));
+    look.style.label = Some(Label { font: Some("ibm-plex-mono"), size: 14.0, inset: 16.0, cy: 20.0, color: hex(if dark { "#737373" } else { "oklch(70.8% 0 0)" }) });
     look.decorate = Some(decorate);
     look
 }
@@ -35,25 +35,18 @@ fn decorate(g: &Geom) -> Decor {
         r#"<rect x="{0}" y="{1}" width="{2}" height="{3}" fill="{body}"/><rect x="{0}" y="{1}" width="{2}" height="40" fill="{bar}"/>"#,
         g.wx, g.wy, g.win_w, g.win_h
     );
-    let plex = fonts::find("ibm-plex-mono").unwrap().face(false);
-    let mut over = language(g, &plex, 14.0, 16.0, 20.0, hex(if g.dark { "#737373" } else { "oklch(70.8% 0 0)" }));
+    let mut over = String::new();
     if g.background {
         // .gridlinesHorizontal/.gridlinesVertical: 1200px wide lines and lines 150px taller than the window each way.
+        // ray.so caps the window's width, so 1200px always reaches past it; ours grows with the code, so the
+        // lines also run 150px past a wider window's right edge.
+        let len = 1200.0f32.max(g.win_w + 300.0);
         for y in [g.wy, g.wy + g.win_h - 1.0] {
-            let _ = write!(over, r#"<rect x="{}" y="{y}" width="1200" height="1" fill="{line}"/>"#, g.wx - 150.0);
+            let _ = write!(over, r#"<rect x="{}" y="{y}" width="{len}" height="1" fill="{line}"/>"#, g.wx - 150.0);
         }
         for x in [g.wx, g.wx + g.win_w - 1.0] {
             let _ = write!(over, r#"<rect x="{x}" y="{}" width="1" height="{}" fill="{line}"/>"#, g.wy - 150.0, g.win_h + 300.0);
         }
     }
     Decor { under, over }
-}
-
-/// The language name in a header's right corner, `inset` from the window's right edge and centered on `cy` below its top,
-/// as the titles are. Shared by the frames whose header ends in a `.language`.
-pub(super) fn language(g: &Geom, face: &Face, size: f32, inset: f32, cy: f32, color: Rgba) -> String {
-    let mut d = String::new();
-    let x = g.wx + g.win_w - inset - fonts::width(face, g.language, size, 0.0);
-    fonts::text(&mut d, face, g.language, x, g.wy + cy + fonts::metrics(face, size).cap_height / 2.0, size, 0.0);
-    format!(r#"<path d="{d}" {}/>"#, color.fill())
 }

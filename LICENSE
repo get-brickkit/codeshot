@@ -22,7 +22,8 @@ SOFTWARE.
 
 ---
 
-data/rayso-themes.json and data/rayso-scopes.json come from ray.so
+data/rayso-themes.json, data/rayso-scopes.json, the frames in src/frames/ (ported
+from ray.so's CSS) and the art in assets/rayso/ come from ray.so
 (https://github.com/raycast/ray-so), under this license:
 
 MIT License

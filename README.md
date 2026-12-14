@@ -46,14 +46,15 @@ export const charge = billing.action({
 ## Themes
 
 - **Brand:** `brick`, the code window from brickkit.dev's docs (square corners, a title bar with the file name, Geist Mono, and the docs' ink, muted and brick-accent colors) on the home page hero's dithered glow, in dark or light. It puts the Brick logo and `brickkit.dev` in the corner when the padding is 32 or more. Use `-p 128` to show more of the dither.
-- **ray.so:** all 33 public themes, with their syntax colors, background gradients and fonts. Partner themes (Vercel, Supabase, Stripe and others) use the default window here, not their custom frames or logos.
+- **ray.so:** all 33 public themes, with their syntax colors, backgrounds and fonts. Partner themes (Vercel, Supabase, Stripe and others) draw their own frames, ported from ray.so's CSS: gridlines, brackets, glows, patterns and headers. Bitmap, Noir and Ice use ray.so's image and dot backgrounds.
 
 ![The candy theme](assets/examples/candy.png)
 
 ## Differences from ray.so
 
 - Themes that use Söhne Mono (commercial) get JetBrains Mono.
-- Bitmap, Noir and Ice use their gradient, not their image or dot backgrounds.
+- ray.so caps the window's width and wraps long lines; codeshot widens the window to the longest line.
+- Cloudflare, Trigger.dev and Browserbase titles use the chosen code font, where ray.so fixes IBM Plex Mono, Geist Mono and Space Mono. OpenAI's highlight dims the other lines but does not grey them.
 - No italic comments: only regular and bold weights are built in.
 - The grammars come from [bat](https://github.com/sharkdp/bat) through `two-face`, not Shiki, so a few tokens color differently (property access such as `.status`, for one).
 - Every character takes one cell, so CJK and emoji overlap their neighbors.
@@ -71,4 +72,4 @@ cargo run --release -- some-file.ts -o out.png
 
 ## License
 
-MIT. The theme data and scope rules come from [ray.so](https://github.com/raycast/ray-so) (MIT, Raycast); see `LICENSE`. The fonts are under the SIL Open Font License; see `fonts/README.md`.
+MIT. The theme data, scope rules, frame designs and background art come from [ray.so](https://github.com/raycast/ray-so) (MIT, Raycast); see `LICENSE`. The fonts are under the SIL Open Font License; see `fonts/README.md`.

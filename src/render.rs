@@ -90,9 +90,16 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     let title_face = if st.title_mono { &regular } else { &*fonts::INTER };
     let title = o.title.filter(|_| st.show_title && st.bar > 0.0);
     let title_w = title.map_or(0.0, |t| fonts::width(title_face, t, st.title_size, st.title_spacing));
+    let label = st.label.as_ref().map(|l| {
+        let face = l.font.and_then(fonts::find).map(|f| f.face(false));
+        let w = fonts::width(face.as_ref().unwrap_or(&fonts::INTER), &o.syntax.name, l.size, 0.0);
+        (l, face, w)
+    });
+    // Room right of the title: the label and its inset after a 12px gap, as ray.so's flex header leaves.
+    let right = label.as_ref().map_or(14.0, |(l, _, w)| 12.0 + w + l.inset);
     let title_room = match st.title_x {
-        Some(x) => x + title_w + 14.0,
-        None => 2.0 * 92.0 + title_w,
+        Some(x) => x + title_w + right,
+        None => (2.0 * 92.0 + title_w).max(title_w + 2.0 * right),
     };
     let win_w = (2.0 * st.pad_x + (gutter + cols as f32 * adv).max(28.0 * adv)).max(title_room);
     let win_h = st.bar + st.pad_top + lines.len() as f32 * st.line + st.pad_bottom;
@@ -111,7 +118,7 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
         w: title_w,
         size: st.title_size,
     });
-    let geom = frames::Geom { title, language: &o.syntax.name, dark, background: o.background, w, h, padding: p, wx, wy, win_w, win_h };
+    let geom = frames::Geom { title, dark, background: o.background, w, h, padding: p, wx, wy, win_w, win_h };
     let shadows = o.background || st.shadows_without_background;
     let decor = look.decorate.map(|f| f(&geom)).unwrap_or_default();
 
@@ -200,6 +207,13 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
         let mut d = String::new();
         fonts::text(&mut d, title_face, t.text, t.x, t.baseline, t.size, st.title_spacing);
         let _ = write!(s, r#"<path d="{d}" {}/>"#, st.title_color.fill());
+    }
+    if let Some((l, face, lw)) = &label {
+        let face = face.as_ref().unwrap_or(&fonts::INTER);
+        let mut d = String::new();
+        let baseline = wy + l.cy + fonts::metrics(face, l.size).cap_height / 2.0;
+        fonts::text(&mut d, face, &o.syntax.name, wx + win_w - l.inset - lw, baseline, l.size, 0.0);
+        let _ = write!(s, r#"<path d="{d}" {}/>"#, l.color.fill());
     }
 
     let code_x = wx + st.pad_x + gutter;

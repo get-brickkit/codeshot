@@ -1,9 +1,7 @@
 //! ray.so's E2bFrame: a flat dark window with a thin header, on black with E2B's orange rock pattern.
 
-use super::{Background, Decor, Geom, Look, hex, image};
-use super::cloudflare::language;
+use super::{Background, Label, Decor, Geom, Look, hex, image};
 use crate::color::Rgba;
-use crate::fonts::INTER;
 use crate::theme::Theme;
 
 pub fn look(theme: &Theme, dark: bool) -> Look {
@@ -28,16 +26,16 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     // globals.css --line-number
     st.line_number = Some(if dark { Rgba::hex(255, 255, 255, 0.2) } else { Rgba::hex(0, 0, 0, 0.2) });
     look.background = Background::Solid(hex("#000"));
+    look.style.label = Some(Label { font: None, size: 14.0, inset: 0.5 + 16.0, cy: 0.5 + 20.0, color: hex("#8a8a8a") });
     look.decorate = Some(decorate);
     look
 }
 
 fn decorate(g: &Geom) -> Decor {
-    let over = language(g, &INTER, 14.0, 0.5 + 16.0, 0.5 + 20.0, hex("#8a8a8a"));
     if !g.background {
-        return Decor { under: String::new(), over };
+        return Decor::default();
     }
     // .background: 960px wide (2px per pattern pixel), centered, from the top; black beyond.
     let rocks = image(include_bytes!("../../assets/rayso/e2b-rocks.svg"), "image/svg+xml", (g.w - 960.0) / 2.0, 0.0, 960.0, 540.0, "");
-    Decor { under: rocks, over }
+    Decor { under: rocks, over: String::new() }
 }

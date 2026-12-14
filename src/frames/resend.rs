@@ -1,9 +1,7 @@
 //! ray.so's ResendFrame: a frosted window with a header rule over Resend's pattern.
 
-use super::{Background, Decor, Geom, Look, hex, image};
-use super::cloudflare::language;
+use super::{Background, Label, Decor, Geom, Look, hex, image};
 use crate::color::Rgba;
-use crate::fonts::INTER;
 use crate::theme::Theme;
 
 pub fn look(theme: &Theme, dark: bool) -> Look {
@@ -25,14 +23,14 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     st.rings = vec![(-0.25, 0.5, border)];
     st.shadows = vec![];
     look.background = Background::Custom;
+    look.style.label = Some(Label { font: None, size: 14.0, inset: 16.5, cy: 20.0, color: hex("#898989") });
     look.decorate = Some(decorate);
     look
 }
 
 fn decorate(g: &Geom) -> Decor {
-    let over = language(g, &INTER, 14.0, 16.5, 20.0, hex("#898989"));
     if !g.background {
-        return Decor { under: String::new(), over };
+        return Decor::default();
     }
     // background-size: cover, centered.
     let bytes: &[u8] = if g.dark {
@@ -41,5 +39,5 @@ fn decorate(g: &Geom) -> Decor {
         include_bytes!("../../assets/rayso/resend-resend-pattern-light.webp")
     };
     let under = image(bytes, "image/webp", 0.0, 0.0, g.w, g.h, r#"preserveAspectRatio="xMidYMid slice""#);
-    Decor { under, over }
+    Decor { under, over: String::new() }
 }

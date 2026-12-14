@@ -27,7 +27,8 @@ fn decorate(g: &Geom) -> Decor {
     }
     let c = if g.dark { hex("#233242") } else { hex("#d2d2d2") }.fill();
     // .awsGridlinesHorizontal spans left -150px, width 1200px; .awsGridlinesVertical runs 150px past top and bottom.
-    let (x0, x1) = ((g.wx - 150.0).max(0.0), (g.wx + 1050.0).min(g.w));
+    // ray.so caps the window's width, so 1200px always reaches past it; ours grows with the code.
+    let (x0, x1) = ((g.wx - 150.0).max(0.0), (g.wx + 1050.0).max(g.wx + g.win_w + 150.0).min(g.w));
     let (y0, y1) = ((g.wy - 150.0).max(0.0), (g.wy + g.win_h + 150.0).min(g.h));
     let under = format!(
         r#"<rect x="{x0}" y="{}" width="{}" height="1" {c}/><rect x="{x0}" y="{}" width="{}" height="1" {c}/><rect x="{}" y="{y0}" width="1" height="{}" {c}/><rect x="{}" y="{y0}" width="1" height="{}" {c}/>"#,

@@ -1,9 +1,7 @@
 //! ray.so's TriggerdevFrame: a square window on gridlines, over diagonal hatching that fades from the top and bottom edges.
 
-use super::{Background, Decor, Geom, Look, hex};
-use super::cloudflare::language;
+use super::{Background, Label, Decor, Geom, Look, hex};
 use crate::color::Rgba;
-use crate::fonts;
 use crate::theme::Theme;
 
 pub fn look(theme: &Theme, dark: bool) -> Look {
@@ -27,21 +25,20 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     st.rings = vec![];
     st.shadows = vec![];
     look.background = Background::Solid(hex(if dark { "#121317" } else { "#fafafa" }));
+    look.style.label = Some(Label { font: Some("geist-mono"), size: 14.0, inset: 16.0, cy: 20.0, color: hex(if dark { "#5f6570" } else { "#707070" }) });
     look.decorate = Some(decorate);
     look
 }
 
 fn decorate(g: &Geom) -> Decor {
     let (x, y, w, h) = (g.wx, g.wy, g.win_w, g.win_h);
-    let geist = fonts::find("geist-mono").unwrap().face(false);
-    let lang = language(g, &geist, 14.0, 16.0, 20.0, hex(if g.dark { "#5f6570" } else { "#707070" }));
     let tint = if g.dark {
         format!(r#"<rect x="{x}" y="{y}" width="{w}" height="40" {}/>"#, Rgba::hex(255, 255, 255, 0.02).fill())
     } else {
         format!(r#"<rect x="{x}" y="{}" width="{w}" height="{}" {}/>"#, y + 40.0, h - 40.0, Rgba::hex(0, 0, 0, 0.012).fill())
     };
     if !g.background {
-        return Decor { under: String::new(), over: tint + &lang };
+        return Decor { under: String::new(), over: tint };
     }
     let line = hex(if g.dark { "#272a2e" } else { "#d9d7d7" }).fill();
 
@@ -74,5 +71,5 @@ fn decorate(g: &Geom) -> Decor {
             g.w
         ));
     }
-    Decor { under, over: grid + &tint + &lang }
+    Decor { under, over: grid + &tint }
 }

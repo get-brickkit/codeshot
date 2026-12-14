@@ -1,10 +1,8 @@
 //! ray.so's Auth0Frame: a shell holding a toolbar and an inset editor window, on a purple-blue
 //! gradient with faint grid lines running out from the shell's edges.
 
-use super::{Background, Decor, Geom, Look, hex};
-use super::cloudflare::language;
+use super::{Background, Label, Decor, Geom, Look, hex};
 use crate::color::Rgba;
-use crate::fonts::INTER;
 use crate::theme::Theme;
 use std::fmt::Write;
 
@@ -43,6 +41,8 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
         st.shadows_without_background = true;
     }
     look.background = Background::Custom;
+    // .runtime: 12px, right-aligned in the toolbar's last column, 20px plus the shell's 4px in from the edge.
+    look.style.label = Some(Label { font: None, size: 12.0, inset: 24.0, cy: 20.0, color: hex(if dark { "#727272" } else { "#7a8092" }) });
     look.decorate = Some(decorate);
     look
 }
@@ -108,7 +108,5 @@ fn decorate(g: &Geom) -> Decor {
         g.wx, g.wy, g.win_w, g.win_h, shell.fill(), top.stop(), rest.stop(), rest.stop(), base.fill(),
         x - 0.5, y - 0.5, w + 1.0, h + 1.0, ring.stroke()
     );
-    // .runtime: 12px, right-aligned in the toolbar's last column, 20px plus the shell's 4px in from the edge.
-    let over = language(g, &INTER, 12.0, 24.0, 20.0, hex(if g.dark { "#727272" } else { "#7a8092" }));
-    Decor { under, over }
+    Decor { under, over: String::new() }
 }

@@ -63,10 +63,22 @@ pub struct Style {
     pub highlight_bar: Rgba,
     /// Color of line numbers; the code's foreground at 35% when None.
     pub line_number: Option<Rgba>,
+    /// The language's name at the right of the header, for frames whose header ends in a `.language`.
+    pub label: Option<Label>,
     /// Opacity of the lines that are not highlighted, when any line is.
     pub dim_others: Option<f32>,
     /// ray.so drops box-shadows with the background off; some frames keep them.
     pub shadows_without_background: bool,
+}
+
+/// A header's language label: `font` is a built-in font id (Inter when None), `inset` its distance
+/// from the window's right edge, and `cy` its vertical center below the window's top.
+pub struct Label {
+    pub font: Option<&'static str>,
+    pub size: f32,
+    pub inset: f32,
+    pub cy: f32,
+    pub color: Rgba,
 }
 
 pub enum Background {
@@ -92,8 +104,6 @@ pub struct Title<'a> {
 /// Where everything landed, for a frame's decorations.
 pub struct Geom<'a> {
     pub title: Option<Title<'a>>,
-    /// The language's display name, such as "TypeScript", for frames that label it.
-    pub language: &'a str,
     pub dark: bool,
     /// False with --no-bg: frames draw only what ray.so keeps without a background.
     pub background: bool,
@@ -186,6 +196,7 @@ pub fn rayso(theme: &Theme, dark: bool) -> Look {
                 .unwrap_or(if dark { Rgba::hex(255, 255, 255, 0.08) } else { Rgba::hex(0, 0, 0, 0.05) }),
             highlight_bar: theme.color(dark, "--ray-highlight-border").unwrap_or(fg),
             line_number: None,
+            label: None,
             dim_others: None,
             shadows_without_background: false,
         },
@@ -226,6 +237,7 @@ fn brick(theme: &Theme, dark: bool) -> Look {
             highlight_bg: Rgba { a: 0.12, ..accent },
             highlight_bar: accent,
             line_number: None,
+            label: None,
             dim_others: None,
             shadows_without_background: false,
         },
