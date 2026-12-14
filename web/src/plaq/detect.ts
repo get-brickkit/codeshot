@@ -11,7 +11,7 @@ const RULES: [string, RegExp][] = [
   ["sql", /^\s*(select\s[\s\S]+\sfrom|insert into|create (table|index)|update \w+ set|alter table|with \w+ as)/i],
   ["java", /\b(public|private) (static )?(class|void|final)\b|System\.out\.print/],
   ["csharp", /\b(namespace \w+|using System|Console\.WriteLine|public (async )?(Task|void|string|int)\b)/],
-  ["php", /^<\?php|\$\w+\s*=\s*.*;/m],
+  ["php", /^<\?php|^(?!\s*(?:const|let|var)\b)\s*\$\w+\s*=\s*.*;/m],
   ["ruby", /^(\s*def \w+[\s\S]*\n\s*end\b|\s*puts |\s*require ['"]|\s*end$)/m],
   ["yaml", /^(\w[\w-]*:( .*)?\n)(\s+[\w-]+:( .*)?|\s*- .*)(\n|$)/],
   ["toml", /^\[[\w.-]+\]\s*\n\s*\w[\w-]*\s*=/m],
@@ -35,10 +35,11 @@ export function tidy(code: string): string {
   while (lines.length && !lines[0]!.trim()) lines.shift();
   while (lines.length && !lines[lines.length - 1]!.trim()) lines.pop();
   // The first line often loses its indent when copied from an editor, so ignore it when the rest agree.
+  // A line ending in ":" (Python, YAML) opens an indented body instead: its indent is real.
   const indent = (l: string) => l.length - l.trimStart().length;
   const body = lines.filter((l) => l.trim());
   const rest = body.slice(1);
-  const first = body[0] !== undefined && indent(body[0]) === 0 && rest.length > 0 && Math.min(...rest.map(indent)) > 0;
+  const first = body[0] !== undefined && indent(body[0]) === 0 && !body[0].trimEnd().endsWith(":") && rest.length > 0 && Math.min(...rest.map(indent)) > 0;
   const common = Math.min(...(first ? rest : body).map(indent), Infinity);
   if (!Number.isFinite(common) || common === 0) return lines.map((l) => l.trimEnd()).join("\n");
   return lines.map((l, i) => (first && i === 0 ? l : l.slice(Math.min(common, indent(l)))).trimEnd()).join("\n");

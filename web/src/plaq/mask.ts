@@ -10,10 +10,12 @@ const PATTERNS: RegExp[] = [
   /\bAIza[A-Za-z0-9_-]{30,}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
 ];
-// A long hex or base64 value after key, secret, token, password or auth.
-const ASSIGNED = /((?:api[_-]?key|secret|token|passw(?:or)?d|auth)\w*["']?\s*[:=]\s*["']?)([A-Za-z0-9+/_=-]{16,})/gi;
+// A long hex or base64 value after key, secret, token, password or auth: a quoted string, or a bare value with a digit in it
+// (so `token = createAuthenticationProvider` stays code).
+const ASSIGNED = /((?:api[_-]?key|secret|token|passw(?:or)?d|auth)\w*["']?\s*[:=]\s*(?:["']|(?=[A-Za-z+/_=-]*\d)))([A-Za-z0-9+/_=-]{16,})/gi;
 
-const bullets = (s: string) => "•".repeat(Math.min(s.length, 12));
+// One run of bullets per line, so a masked key block keeps its line count.
+const bullets = (s: string) => s.split("\n").map((l) => "•".repeat(Math.min(l.length, 12))).join("\n");
 
 export function maskSecrets(code: string): string {
   let out = code.replace(ASSIGNED, (_, pre: string, value: string) => pre + bullets(value));
