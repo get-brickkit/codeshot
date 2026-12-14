@@ -32,7 +32,7 @@ export const charge = billing.action({
 
 | Option | Values | Default |
 | --- | --- | --- |
-| `--theme` | `codeshot --themes` lists 36 | `brick` |
+| `--theme` | `codeshot --themes` lists 34 | `brick` |
 | `--dark`, `--light` | color mode, when the theme has both | theme's own |
 | `-p`, `--padding` | `16`, `32`, `64`, `128` | `64` |
 | `--no-bg` | transparent background | off |
@@ -45,7 +45,7 @@ export const charge = billing.action({
 
 ## Themes
 
-- **Brand:** `brick` (brick-orange gradient), `brick-ink` (near-black), `brick-paper` (cream, light mode). They use Geist Mono and put the Brick logo and `brickkit.dev` in the corner when the padding is 32 or more.
+- **Brand:** `brick`, the code window from brickkit.dev's docs (square corners, a title bar with the file name, Geist Mono, and the docs' ink, muted and brick-accent colors) on the home page hero's dithered glow, in dark or light. It puts the Brick logo and `brickkit.dev` in the corner when the padding is 32 or more. Use `-p 128` to show more of the dither.
 - **ray.so:** all 33 public themes, with their syntax colors, background gradients and fonts. Partner themes (Vercel, Supabase, Stripe and others) use the default window here, not their custom frames or logos.
 
 ![The candy theme](assets/examples/candy.png)

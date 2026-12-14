@@ -1,0 +1,8 @@
+{
+ "about": "The docs' Shiki theme, www/src/lib/code-theme.ts in get-brickkit/brick: ink, muted, and the accent.",
+ "tokenColors": [
+  { "scope": ["comment", "punctuation.definition.comment"], "foreground": "--brick-muted", "fontStyle": "italic" },
+  { "scope": ["keyword", "storage", "storage.type", "storage.modifier", "constant.numeric", "constant.language", "support.type.primitive", "markup.heading"], "foreground": "--brick-accent" },
+  { "scope": ["string", "string.quoted", "string.template", "markup.inline.raw"], "foreground": "--brick-muted" }
+ ]
+}

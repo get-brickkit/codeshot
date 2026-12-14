@@ -25,6 +25,17 @@ pub struct Theme {
     /// Draw the Brick logo and brickkit.dev on the background.
     #[serde(default)]
     pub watermark: bool,
+    /// "brick" draws the brickkit.dev code window on the hero's dither; ray.so's window otherwise.
+    #[serde(default)]
+    pub frame: Frame,
+}
+
+#[derive(Deserialize, Debug, Default, PartialEq, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+pub enum Frame {
+    #[default]
+    Rayso,
+    Brick,
 }
 
 #[derive(Deserialize, Debug)]
@@ -59,8 +70,10 @@ pub static THEMES: LazyLock<Vec<Theme>> = LazyLock::new(|| {
     all
 });
 
-static SCOPES: LazyLock<Scopes> =
+static RAYSO_SCOPES: LazyLock<Scopes> =
     LazyLock::new(|| serde_json::from_str(include_str!("../data/rayso-scopes.json")).expect("rayso-scopes.json"));
+static BRICK_SCOPES: LazyLock<Scopes> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../data/brick-scopes.json")).expect("brick-scopes.json"));
 
 pub fn find(id: &str) -> Option<&'static Theme> {
     THEMES.iter().find(|t| t.id.eq_ignore_ascii_case(id))
@@ -98,7 +111,8 @@ impl Theme {
 
     pub fn syntect(&self, dark: bool) -> hl::Theme {
         let rgba = |c: Rgba| hl::Color { r: c.r, g: c.g, b: c.b, a: (c.a * 255.0).round() as u8 };
-        let scopes = SCOPES
+        let rules = if self.frame == Frame::Brick { &BRICK_SCOPES } else { &RAYSO_SCOPES };
+        let scopes = rules
             .token_colors
             .iter()
             .filter(|t| !t.scope.is_empty())
