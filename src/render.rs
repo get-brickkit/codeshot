@@ -35,6 +35,7 @@ pub struct Options<'a> {
     pub highlight: &'a [(usize, usize)],
     pub font: Option<&'a str>,
     pub scale: f32,
+    pub ligatures: bool,
 }
 
 /// Finds a language by name or extension, as Shiki's ids do (`ts`, `tsx`, `bash`, `rust`).
@@ -237,18 +238,47 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
             let _ = write!(s, r#"<path d="{d}" {}/>"#, st.line_number.unwrap_or(Rgba { a: fg.a * 0.35, ..fg }).fill());
         }
         let mut col = 0;
-        for (style, text) in tokens {
-            let face = if style.font_style.contains(FontStyle::BOLD) { &bold } else { &regular };
-            let mut d = String::new();
-            for c in text.trim_end_matches(['\n', '\r']).chars() {
-                if !c.is_whitespace() {
-                    fonts::glyph(&mut d, face, c, code_x + col as f32 * adv, baseline, size);
+        if o.ligatures {
+            // Shape the whole line, so a ligature may span tokens; each cell keeps its own token's color and face.
+            let mut chars = Vec::new();
+            let mut token = Vec::new();
+            for (t, (_, text)) in tokens.iter().enumerate() {
+                for c in text.trim_end_matches(['\n', '\r']).chars() {
+                    chars.push(c);
+                    token.push(t);
                 }
-                col += 1;
             }
-            if !d.is_empty() {
-                let c = style.foreground;
-                let _ = write!(s, r#"<path d="{d}" {}/>"#, Rgba::hex(c.r, c.g, c.b, c.a as f32 / 255.0).fill());
+            let bold_of = |t: usize| tokens[t].0.font_style.contains(FontStyle::BOLD);
+            let shaped = |face| fonts::shape(face, &chars);
+            let (reg, bol) = (shaped(&regular), if token.iter().any(|&t| bold_of(t)) { shaped(&bold) } else { vec![] });
+            let mut paths = vec![String::new(); tokens.len()];
+            for (face, glyphs, want) in [(&regular, &reg, false), (&bold, &bol, true)] {
+                for &(i, id) in glyphs {
+                    if bold_of(token[i]) == want && !chars[i].is_whitespace() {
+                        fonts::glyph_id(&mut paths[token[i]], face, id, code_x + i as f32 * adv, baseline, size);
+                    }
+                }
+            }
+            for ((style, _), d) in tokens.iter().zip(paths) {
+                if !d.is_empty() {
+                    let c = style.foreground;
+                    let _ = write!(s, r#"<path d="{d}" {}/>"#, Rgba::hex(c.r, c.g, c.b, c.a as f32 / 255.0).fill());
+                }
+            }
+        } else {
+            for (style, text) in tokens {
+                let face = if style.font_style.contains(FontStyle::BOLD) { &bold } else { &regular };
+                let mut d = String::new();
+                for c in text.trim_end_matches(['\n', '\r']).chars() {
+                    if !c.is_whitespace() {
+                        fonts::glyph(&mut d, face, c, code_x + col as f32 * adv, baseline, size);
+                    }
+                    col += 1;
+                }
+                if !d.is_empty() {
+                    let c = style.foreground;
+                    let _ = write!(s, r#"<path d="{d}" {}/>"#, Rgba::hex(c.r, c.g, c.b, c.a as f32 / 255.0).fill());
+                }
             }
         }
         if dim.is_some() {
@@ -360,6 +390,7 @@ mod tests {
             highlight: &[(2, 2)],
             font: None,
             scale: 1.0,
+            ligatures: true,
         }
     }
 
@@ -397,6 +428,50 @@ mod tests {
             assert!(svg.contains(c), "{c}");
         }
         assert!(!svg.contains(r#"rx="18""#), "the docs window has square corners");
+    }
+
+    const LIG: &str = "a => b !== c";
+
+    fn lig(font: &str, ligatures: bool) -> String {
+        let o = Options { code: LIG, font: Some(font), ligatures, ..opts(crate::theme::find("candy").unwrap()) };
+        svg(&o).unwrap().0
+    }
+
+    #[test]
+    fn ligatures_change_ligature_fonts_only() {
+        for font in ["fira-code", "jetbrains-mono"] {
+            assert_ne!(lig(font, true), lig(font, false), "{font}");
+        }
+        // No calt or liga: shaping gives the plain glyphs, so the image is the same.
+        assert_eq!(lig("geist-mono", true), lig("geist-mono", false));
+    }
+
+    #[test]
+    fn a_ligature_glyph_differs_from_its_characters() {
+        let face = fonts::find("fira-code").unwrap().face(false);
+        let joined = fonts::shape(&face, &['=', '>']);
+        let (mut a, mut b) = (String::new(), String::new());
+        fonts::glyph_id(&mut a, &face, joined[0].1, 0.0, 0.0, 10.0);
+        fonts::glyph(&mut b, &face, '=', 0.0, 0.0, 10.0);
+        assert_ne!(a, b);
+        // Cells stay one per character, at their own index.
+        assert_eq!(joined.iter().map(|g| g.0).collect::<Vec<_>>(), [0, 1]);
+    }
+
+    #[test]
+    fn shaped_glyphs_keep_their_token_colors() {
+        // The keyword, the `===` and the string differ in color; every color of the plain render survives.
+        let theme = crate::theme::find("candy").unwrap();
+        let o = |ligatures| Options { code: "if (a === \"b\") {}", font: Some("fira-code"), ligatures, ..opts(theme) };
+        let fills = |svg: String| {
+            let mut v: Vec<String> = svg.split("<path d=\"").skip(1).filter_map(|p| p.split("fill=\"").nth(1)?.split('"').next().map(String::from)).collect();
+            v.sort();
+            v.dedup();
+            v
+        };
+        let (on, off) = (fills(svg(&o(true)).unwrap().0), fills(svg(&o(false)).unwrap().0));
+        assert_eq!(on, off);
+        assert!(on.len() >= 3);
     }
 
     #[test]

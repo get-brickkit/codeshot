@@ -14,6 +14,8 @@ pub struct Config {
     pub padding: Option<u32>,
     pub font: Option<String>,
     pub line_numbers: Option<bool>,
+    /// false is --no-ligatures.
+    pub ligatures: Option<bool>,
     pub scale: Option<f32>,
     /// false is --no-bg.
     pub background: Option<bool>,

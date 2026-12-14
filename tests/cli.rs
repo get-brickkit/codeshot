@@ -46,6 +46,34 @@ fn config_sets_defaults_and_flags_override_it() {
 }
 
 #[test]
+fn ligatures_are_on_unless_the_flag_or_config_turns_them_off() {
+    let d = dir("cli-ligatures");
+    let render = |args: &[&str]| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_plaq"))
+            .current_dir(&d)
+            .env("HOME", &d)
+            .env_remove("XDG_CONFIG_HOME")
+            .args(["-", "-l", "ts", "--scale", "1", "--font", "fira-code", "-o", "out.png"])
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"const f = (a) => a === 1;\n").unwrap();
+        assert!(child.wait().unwrap().success());
+        std::fs::read(d.join("out.png")).unwrap()
+    };
+    let on = render(&[]);
+    let off = render(&["--no-ligatures"]);
+    assert_ne!(on, off);
+    std::fs::write(d.join("plaq.json"), r#"{ "ligatures": false }"#).unwrap();
+    assert_eq!(render(&[]), off, "the config turns them off");
+    std::fs::write(d.join("plaq.json"), r#"{ "ligatures": true }"#).unwrap();
+    assert_eq!(render(&["--no-ligatures"]), off, "the flag beats the config");
+    assert_eq!(render(&[]), on);
+}
+
+#[test]
 fn config_theme_path_starts_from_the_config_folder() {
     let d = dir("cli-config-path");
     std::fs::create_dir_all(d.join("conf")).unwrap();
