@@ -1,10 +1,10 @@
 # Look format
 
-A look is a JSON file that describes how plaq draws a window. A look sets the window's size, colors, title bar and code style, and it can add shapes below and above the window. This page is the reference for the format. Both renderers read it: the Rust CLI in `src/looks.rs` and the web app in `web/src/plaq/looks.ts`. To see why the format exists, read [Why looks are data](#why-looks-are-data).
+A look is a JSON file that describes how plaq draws a window. A look sets the window's size, colors, title bar and code style, and it can add shapes below and above the window. This page is the reference for the format. Both renderers read it: the Rust CLI in `src/looks.rs` and the web app in `web/src/plaq/looks.ts`. To see why the format exists, read [Why looks are data](https://plaq.brickkit.dev/docs/why-looks-are-data).
 
 The built-in looks are the files in `looks/`. Count them with `ls looks/*.json | wc -l`.
 
-To use your own look, put it under `look` in a [theme file](#make-your-own-theme-in-a-file).
+To use your own look, put it under `look` in a [theme file](https://plaq.brickkit.dev/docs/how-to#make-your-own-theme-in-a-file).
 
 ## Example
 
@@ -24,7 +24,7 @@ This look draws a black page with two grid lines and a square, borderless window
 }
 ```
 
-<!--look-example-->
+![The example look applied to a code window](../web/public/docs/look-example.png)
 
 ## Load a look
 

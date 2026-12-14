@@ -12,4 +12,4 @@ A look describes a window. It does not describe how to lay out text. Sizes of th
 
 ## What it costs
 
-Data has no loops or functions. A look reaches the same result with expressions such as `max(1200, win_w + 300)`, with `when` conditions, and with patterns. When a design needs more, the format grows a new kind of shape. Each new kind must work in both renderers before it lands. [Contributing](#contributing) describes how to keep them in sync.
+Data has no loops or functions. A look reaches the same result with expressions such as `max(1200, win_w + 300)`, with `when` conditions, and with patterns. When a design needs more, the format grows a new kind of shape. Each new kind must work in both renderers before it lands. [Contributing](/docs/contributing) describes how to keep them in sync.

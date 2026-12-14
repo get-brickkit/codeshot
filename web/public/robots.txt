@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://plaq.brickkit.dev/sitemap-index.xml

@@ -1,0 +1,30 @@
+---
+import "../pages.css";
+import Base from "../layouts/Base.astro";
+import { contributors } from "../lib/github";
+
+const people = await contributors();
+---
+<Base title="About plaq" description="plaq renders code as images in Brick's style or any ray.so theme. Made by Chandra Prakash as part of Brick." path="/about" route="about">
+	<div class="about-page prose">
+		<h1>About plaq</h1>
+		<p class="lead">plaq renders code to images for posts and docs, in Brick's style or any ray.so theme. One Rust binary runs in your terminal. The same renderer runs in the web app, in your browser.</p>
+		<section class="maker">
+			<img src="https://github.com/Chandraprakash-Darji.png?size=160" alt="Chandra Prakash" width="64" height="64" />
+			<p>Made by <a href="https://x.com/chandra_7852">Chandra Prakash</a>. plaq is part of <a href="https://brickkit.dev">Brick</a>, a TypeScript backend framework.</p>
+		</section>
+		<h2 id="contributors">Contributors</h2>
+		{people.length > 0 ? (
+			<ul class="people">
+				{people.map((c) => (
+					<li><a href={c.url} title={`${c.login}, ${c.n} commits`}><img src={`${c.avatar}&s=96`} alt={c.login} width="48" height="48" loading="lazy" /></a></li>
+				))}
+			</ul>
+		) : (
+			<p class="dim">No contributors to show yet. <a href="https://github.com/get-brickkit/plaq/blob/main/CONTRIBUTING.md">Read the contributing guide</a> to be the first.</p>
+		)}
+		<h2 id="stars">Stars</h2>
+		<figure class="stars"><a href="https://warpstar.dev/?repos=get-brickkit/plaq&legend=bottom&aspect=1:1&theme=midnight"><img src="https://warpstar.dev/api/og?repos=get-brickkit/plaq&legend=bottom&aspect=1:1&theme=midnight" alt="Star history of get-brickkit/plaq on warpstar.dev" width="1200" height="630" loading="lazy" /></a></figure>
+		<p class="dim">The contributor list is read from GitHub when the site is built.</p>
+	</div>
+</Base>

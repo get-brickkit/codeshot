@@ -1,52 +1,11 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>plaq: paste code, get an image</title>
-    <meta name="description" content="Paste code and copy a PNG in Brick's style or any ray.so theme. It renders in your browser, with the same pixels as the plaq CLI." />
-    <meta name="theme-color" content="#161615" />
-    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
-  </head>
-  <body>
-    <div class="app">
-      <header class="appbar">
-        <a class="brand" href="/" aria-label="plaq"><img src="/logo.svg" alt="" width="20" height="20" />plaq<span class="by">by Brick</span></a>
-        <span class="grow"></span>
-        <nav class="topnav" aria-label="Pages"><a class="navlink" href="/docs/">Docs</a><a class="navlink" href="/about/">About</a></nav>
-        <button id="settings" type="button" class="only-small" aria-expanded="false" aria-controls="inspector">Settings</button>
-        <button id="format" type="button" title="Format the code with Prettier">Format code</button>
-        <span class="split">
-          <button id="export" type="button" class="primary">Export image</button>
-          <ui-menu id="menu">
-            <ui-menu-trigger><button type="button" class="primary caret" aria-label="More export options"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></ui-menu-trigger>
-            <ui-menu-content align="end">
-              <ui-menu-item value="png" shortcut="mod+s">Save PNG</ui-menu-item>
-              <ui-menu-item value="svg" shortcut="mod+shift+s">Save SVG</ui-menu-item>
-              <ui-menu-item value="copy" shortcut="mod+c">Copy image</ui-menu-item>
-              <ui-menu-item value="url" shortcut="mod+shift+c">Copy URL</ui-menu-item>
-              <ui-menu-item value="x">Share on X</ui-menu-item>
-              <ui-menu-separator></ui-menu-separator>
-              <ui-menu-sub>
-                <ui-menu-sub-trigger>Size <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></ui-menu-sub-trigger>
-                <ui-menu-sub-content>
-                  <ui-menu-radio-group id="scale" default-value="2">
-                    <ui-menu-radio-item value="1"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>1x</ui-menu-radio-item>
-                    <ui-menu-radio-item value="2"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>2x</ui-menu-radio-item>
-                    <ui-menu-radio-item value="4"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>4x</ui-menu-radio-item>
-                  </ui-menu-radio-group>
-                </ui-menu-sub-content>
-              </ui-menu-sub>
-            </ui-menu-content>
-          </ui-menu>
-        </span>
-      </header>
-
+---
+// The app: the stage, the inspector and the pieces they open. Base.astro persists it across page navigations.
+---
       <div class="body">
-        <main id="stage" aria-live="polite">
+        <div id="stage" role="region" aria-label="Image preview" aria-live="polite">
           <div id="fit"><div id="sheet"><canvas id="dither" aria-hidden="true"></canvas><div id="svg" aria-hidden="true"></div><textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Code"></textarea></div></div>
           <p class="stage-hint">Paste code anywhere. <kbd id="kbd">Ctrl C</kbd> copies the image.</p>
-        </main>
+        </div>
 
         <aside id="inspector" aria-label="Settings">
           <section>
@@ -79,11 +38,6 @@
         </aside>
       </div>
 
-      <footer class="foot">
-        <a class="badge" href="https://brickkit.dev"><img src="/logo.svg" alt="" width="14" height="14" />Powered by Brick</a>
-        <nav aria-label="Links"><a href="/docs/">Docs</a><a href="/about/">About</a><a href="https://github.com/get-brickkit/plaq">GitHub</a></nav>
-      </footer>
-    </div>
     <div id="sheet-scrim" hidden></div>
 
     <ui-drawer id="editor" side="right" modal="false" close-on-outside-press="false">
@@ -104,7 +58,3 @@
       </ui-drawer-content>
     </ui-drawer>
     <div id="toast" role="status"></div>
-    <noscript><p class="noscript">plaq needs JavaScript to draw the image.</p></noscript>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
-</html>

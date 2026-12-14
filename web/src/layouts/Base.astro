@@ -1,0 +1,100 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "../style.css";
+import AppRoot from "../components/AppRoot.astro";
+import interUrl from "../../../fonts/inter-500.ttf?url";
+import monoUrl from "../../../fonts/geist-mono-400.ttf?url";
+
+interface Props {
+	title: string;
+	description: string;
+	/** The page's path, such as "/docs/how-to". It makes the canonical URL. */
+	path: string;
+	route: "app" | "docs" | "about" | "404";
+	jsonld?: object;
+	noindex?: boolean;
+}
+const { title, description, path, route, jsonld, noindex } = Astro.props;
+const site = "https://plaq.brickkit.dev";
+const canonical = new URL(path, site).href;
+const og = `${site}/og.png`;
+---
+<!doctype html>
+<html lang="en" data-route={route}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		{noindex && <meta name="robots" content="noindex" />}
+		<meta name="theme-color" content="#161615" />
+		<link rel="icon" href="/logo.svg" type="image/svg+xml" />
+		<link rel="preload" href={interUrl} as="font" type="font/ttf" crossorigin />
+		<link rel="preload" href={monoUrl} as="font" type="font/ttf" crossorigin />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="plaq" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:image" content={og} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="A code window that reads plaq, in the Brick theme" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={og} />
+		<meta name="twitter:creator" content="@chandra_7852" />
+		{jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+		<ClientRouter />
+	</head>
+	<body>
+		<header class="appbar" transition:persist="top-bar">
+			<a class="brand" href="/" aria-label="plaq, home"><img src="/logo.svg" alt="" width="20" height="20" />plaq</a>
+			<span class="grow"></span>
+        <button id="settings" type="button" class="only-small" aria-expanded="false" aria-controls="inspector" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="label">Settings</span></button>
+        <button id="format" type="button" title="Format the code with Prettier" aria-label="Format code"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8-3 4 3 4M19 8l3 4-3 4M14 5l-4 14"/></svg><span class="label">Format code</span></button>
+        <span class="split">
+          <button id="export" type="button" class="primary" aria-label="Export image" title="Copy the image"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="label">Export image</span></button>
+          <ui-menu id="menu">
+            <ui-menu-trigger><button type="button" class="primary caret" aria-label="More export options"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></ui-menu-trigger>
+            <ui-menu-content align="end">
+              <ui-menu-item value="png" shortcut="mod+s">Save PNG</ui-menu-item>
+              <ui-menu-item value="svg" shortcut="mod+shift+s">Save SVG</ui-menu-item>
+              <ui-menu-item value="copy" shortcut="mod+c">Copy image</ui-menu-item>
+              <ui-menu-item value="url" shortcut="mod+shift+c">Copy URL</ui-menu-item>
+              <ui-menu-item value="x">Share on X</ui-menu-item>
+              <ui-menu-separator></ui-menu-separator>
+              <ui-menu-sub>
+                <ui-menu-sub-trigger>Size <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></ui-menu-sub-trigger>
+                <ui-menu-sub-content>
+                  <ui-menu-radio-group id="scale" default-value="2">
+                    <ui-menu-radio-item value="1"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>1x</ui-menu-radio-item>
+                    <ui-menu-radio-item value="2"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>2x</ui-menu-radio-item>
+                    <ui-menu-radio-item value="4"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>4x</ui-menu-radio-item>
+                  </ui-menu-radio-group>
+                </ui-menu-sub-content>
+              </ui-menu-sub>
+            </ui-menu-content>
+          </ui-menu>
+        </span>
+		</header>
+		<div class="middle">
+			<div id="app-root" transition:persist="plaq-app">
+				<AppRoot />
+			</div>
+			<main id="main" class={route === "app" ? "intro" : "page-main"}>
+				<slot />
+			</main>
+		</div>
+		<footer class="foot">
+			<a class="badge" href="https://brickkit.dev"><img src="/logo.svg" alt="" width="14" height="14" />Powered by Brick</a>
+			<nav aria-label="Links">
+				<a href="/docs" aria-current={route === "docs" ? "page" : undefined}>Docs</a>
+				<a href="/about" aria-current={route === "about" ? "page" : undefined}>About</a>
+				<a href="https://github.com/get-brickkit/plaq">GitHub</a>
+			</nav>
+		</footer>
+	</body>
+</html>

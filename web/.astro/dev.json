@@ -1,0 +1,14 @@
+{
+	"pid": 91186,
+	"port": 5180,
+	"url": "http://localhost:5180",
+	"urls": {
+		"local": [
+			"http://localhost:5180/"
+		],
+		"network": [],
+		"networkInterfaceNames": []
+	},
+	"background": true,
+	"startedAt": "2026-12-14T17:39:55.062Z"
+}

@@ -1,0 +1,21 @@
+---
+import { PAGES } from "../lib/docs";
+
+interface Props { current: string; toc?: { slug: string; text: string }[] }
+const { current, toc = [] } = Astro.props;
+---
+<nav class="toc" aria-label="Docs">
+	<a class="toc-title" href="/docs" aria-current={current === "" ? "page" : undefined}>Docs</a>
+	<ul class="toc-pages">
+		{PAGES.map((p) => (
+			<li>
+				<a href={`/docs/${p.slug}`} aria-current={current === p.slug ? "page" : undefined}>{p.title}</a>
+				{current === p.slug && toc.length > 0 && (
+					<ul class="toc-sections">
+						{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+					</ul>
+				)}
+			</li>
+		))}
+	</ul>
+</nav>

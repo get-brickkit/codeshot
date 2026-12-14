@@ -3,21 +3,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
     "metrics": "node scripts/metrics.mjs"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
     "@ui-sdk/core": "0.1.0-beta.20",
     "@ui-sdk/web": "0.1.0-beta.20",
-    "marked": "^18.4.1",
+    "astro": "^7.5.1",
     "prettier": "^3.10.3",
     "shiki": "^4.6.1"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "opentype.js": "^2.0.2",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.3"
+    "typescript": "^6"
   }
 }

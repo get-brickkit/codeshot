@@ -1,0 +1,38 @@
+---
+import Base from "../layouts/Base.astro";
+
+const description = "Paste code and get a PNG or SVG in Brick's style or any of 33 ray.so themes. plaq draws in your browser with the same layout as the plaq command line tool.";
+const jsonld = {
+	"@context": "https://schema.org",
+	"@type": "SoftwareApplication",
+	name: "plaq",
+	url: "https://plaq.brickkit.dev",
+	description,
+	applicationCategory: "DeveloperApplication",
+	operatingSystem: "Web browser, macOS, Linux, Windows",
+	offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+	license: "https://opensource.org/license/mit",
+	codeRepository: "https://github.com/get-brickkit/plaq",
+	author: { "@type": "Person", name: "Chandra Prakash", url: "https://x.com/chandra_7852" },
+	publisher: { "@type": "Organization", name: "Brick", url: "https://brickkit.dev" },
+};
+---
+<Base title="plaq: turn code into an image" description={description} path="/" route="app" jsonld={jsonld}>
+	<h1>plaq turns code into an image</h1>
+	<p>
+		plaq draws code as a PNG or SVG for posts and docs. Choose Brick's own style or any theme from ray.so. The web app on this page and the plaq command line tool share one renderer design, so an image from either looks the same.
+	</p>
+	<ul>
+		<li>Paste code anywhere on the page and the image updates as you type.</li>
+		<li>Pick one of 34 themes, including partner frames for Vercel, Supabase, Stripe and others, or make your own and save it in your browser.</li>
+		<li>Set the mode, padding, size, font, ligatures, line numbers, highlighted lines and window title.</li>
+		<li>Copy the image, save a PNG or SVG at 1x, 2x or 4x, share a link, or post to X.</li>
+		<li>Format code with Prettier and hide API keys with one switch.</li>
+		<li>Nothing leaves your browser. The page makes no requests with your code.</li>
+	</ul>
+	<p><a href="/docs">Read the docs</a> to use the command line tool, or <a href="/about">learn about plaq</a>.</p>
+	<noscript><p>plaq needs JavaScript to draw the image.</p></noscript>
+	<script>
+		import "../main";
+	</script>
+</Base>

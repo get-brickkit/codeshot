@@ -56,7 +56,7 @@ export const charge = billing.action({
 ```
 ````
 
-Every other option, such as `--theme` and `-p`, applies to all blocks. The [fence attributes](#fence-attributes) are in the reference.
+Every other option, such as `--theme` and `-p`, applies to all blocks. The [fence attributes](/docs/cli-reference#fence-attributes) are in the reference.
 
 ## Make images for an X thread
 
@@ -120,7 +120,7 @@ plaq orders.ts --theme candy -n --highlight 6-7
 
 ![A theme file in use](/docs/own-theme.png)
 
-The [theme file fields](#theme-file-fields) are in the reference. To change the window itself, put a look under `look`. The [look format](#look-format) describes it.
+The [theme file fields](/docs/cli-reference#theme-file-fields) are in the reference. To change the window itself, put a look under `look`. The [look format](/docs/look-format) describes it.
 
 ## Make a theme in the web app
 
@@ -140,4 +140,4 @@ To bring a theme file into the app, click **Import file** in the editor.
 	{ "theme": "themes/mine.json", "padding": 32, "line_numbers": true }
 	```
 
-A flag on the command line overrides the file. The [config file fields](#config-file-fields) are in the reference.
+A flag on the command line overrides the file. The [config file fields](/docs/cli-reference#config-file-fields) are in the reference.

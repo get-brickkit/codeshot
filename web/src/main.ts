@@ -79,6 +79,8 @@ const state: State = (() => {
   }
 })();
 let blocks: Block[] = [];
+/** The shortcuts and the paste handler belong to the app page. The client router keeps this script alive on the other pages. */
+const inApp = () => document.documentElement.dataset.route === "app";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
@@ -175,9 +177,12 @@ async function render() {
 }
 
 function fit() {
-  if (!current) return;
-  const m = 32;
-  const k = Math.max(0.05, Math.min(1, (el.stage.clientWidth - 2 * m) / current.w, (el.stage.clientHeight - 2 * m) / current.h));
+  // A hidden or not yet laid out stage reports no size: wait for the resize observer to report a real one.
+  if (!current || el.stage.clientWidth < 8 || el.stage.clientHeight < 8) return;
+  const m = Math.min(32, el.stage.clientWidth * 0.04);
+  // The width decides. The height only shrinks the image further when the stage is tall enough to mean it.
+  const byHeight = el.stage.clientHeight > 120 ? (el.stage.clientHeight - 2 * m) / current.h : Infinity;
+  const k = Math.max(0.05, Math.min(1, (el.stage.clientWidth - 2 * m) / current.w, byHeight));
   el.sheet.style.transform = `scale(${k})`;
   Object.assign(el.fit.style, {
     width: `${current.w * k}px`,
@@ -333,6 +338,7 @@ function load(text: string) {
 }
 
 document.addEventListener("paste", (e) => {
+  if (!inApp()) return;
   const text = e.clipboardData?.getData("text/plain");
   if (!text?.trim()) return;
   // Inside the editor a paste is an edit, unless it replaces everything.
@@ -422,7 +428,7 @@ async function shareOnX() {
 }
 async function format() {
   el.format.disabled = true;
-  el.format.textContent = "Formatting…";
+  el.format.querySelector(".label")!.textContent = "Formatting…";
   try {
     state.code = await formatCode(state.code, language());
     blocks = [];
@@ -431,7 +437,7 @@ async function format() {
   } catch (e) {
     toast(`Cannot format: ${(e as Error).message.split("\n")[0]}`);
   } finally {
-    el.format.textContent = "Format code";
+    el.format.querySelector(".label")!.textContent = "Format code";
     sync();
   }
 }
@@ -455,6 +461,7 @@ for (const item of el.menu.querySelectorAll("ui-menu-item[shortcut]")) {
 }
 el.kbd.textContent = mac ? "⌘ C" : "Ctrl C";
 document.addEventListener("keydown", (e) => {
+  if (!inApp()) return;
   if (!(mac ? e.metaKey : e.ctrlKey) || e.altKey) return;
   const k = e.key.toLowerCase();
   const a = document.activeElement;
@@ -493,7 +500,7 @@ async function fromHash() {
   blocks = [];
   change();
 }
-window.addEventListener("hashchange", () => void fromHash());
+window.addEventListener("hashchange", () => inApp() && void fromHash());
 void fromHash().finally(() => {
   renderThemes();
   sync();

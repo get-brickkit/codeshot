@@ -4,7 +4,7 @@
 
 The table is made from the output of `plaq --help`. Regenerate it with `sh web/scripts/cli-help.sh`.
 
-<!--options-->
+%%options%%
 
 ## Fence attributes
 
@@ -21,13 +21,13 @@ The first word of the fence is the language.
 
 `--theme` takes one of these ids. List them with `plaq --themes`. Count them with `plaq --themes | wc -l`, which prints 34.
 
-<!--themes-->
+%%themes%%
 
 ## Fonts
 
 `--font` takes one of these ids. List them with `plaq --fonts`. Count them with `plaq --fonts | wc -l`, which prints 9.
 
-<!--fonts-->
+%%fonts%%
 
 ## Theme file fields
 
@@ -40,7 +40,7 @@ A theme file is a JSON object. Every field is optional except `extends`.
 | `background` | `{"from": Color, "to": Color}` | Sets the two colors of the background gradient |
 | `font` | font id | Sets the code font |
 | `syntax` | `{"dark": {...}, "light": {...}}` | Sets syntax colors for a mode. Keys are `--ray-*` variables, such as `--ray-token-keyword` |
-| `look` | object | Sets the window design. The format is in the [look format](#look-format) |
+| `look` | object | Sets the window design. The format is in the [look format](/docs/look-format) |
 
 Objects merge key by key. Fields you leave out keep the value of the base theme.
 

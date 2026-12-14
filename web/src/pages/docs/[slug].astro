@@ -1,0 +1,33 @@
+---
+import "../../pages.css";
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import Sidebar from "../../components/DocsSidebar.astro";
+import { fill, PAGES } from "../../lib/docs";
+
+export async function getStaticPaths() {
+	const entries = [...(await getCollection("docs")), ...(await getCollection("repo"))];
+	return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const page = PAGES.find((p) => p.slug === entry.id)!;
+const { headings } = await render(entry);
+const html = fill(entry.rendered?.html ?? "");
+const toc = headings.filter((h) => h.depth === 2);
+const index = PAGES.indexOf(page);
+const next = PAGES[index + 1];
+---
+<Base title={`${page.title} | plaq docs`} description={page.description} path={`/docs/${page.slug}`} route="docs">
+	<div class="doc">
+		<Sidebar current={page.slug} toc={toc} />
+		<article class="prose">
+			<p class="dim doc-mode">{page.mode}</p>
+			<h1>{page.title}</h1>
+			<Fragment set:html={html} />
+			{next && <p class="doc-next">Next: <a href={`/docs/${next.slug}`}>{next.title}</a></p>}
+		</article>
+	</div>
+	<script>
+		import "../../docs-client";
+	</script>
+</Base>

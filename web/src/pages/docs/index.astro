@@ -1,0 +1,27 @@
+---
+import "../../pages.css";
+import Base from "../../layouts/Base.astro";
+import Sidebar from "../../components/DocsSidebar.astro";
+import { PAGES } from "../../lib/docs";
+---
+<Base title="plaq docs" description="Documentation for plaq, the tool that renders code as images: the command line, the web app, the look format and how to contribute." path="/docs" route="docs">
+	<div class="doc">
+		<Sidebar current="" />
+		<article class="prose">
+			<h1>plaq docs</h1>
+			<p>plaq renders code as images. These pages cover the command line tool, the web app, and the format that describes each window design.</p>
+			<ul class="doc-cards">
+				{PAGES.map((p) => (
+					<li>
+						<a href={`/docs/${p.slug}`}>{p.title}</a>
+						<span class="dim">{p.mode}</span>
+						<p>{p.description}</p>
+					</li>
+				))}
+			</ul>
+		</article>
+	</div>
+	<script>
+		import "../../docs-client";
+	</script>
+</Base>
