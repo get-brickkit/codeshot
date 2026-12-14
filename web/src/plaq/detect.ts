@@ -15,7 +15,7 @@ const RULES: [string, RegExp][] = [
   ["ruby", /^(\s*def \w+[\s\S]*\n\s*end\b|\s*puts |\s*require ['"]|\s*end$)/m],
   ["yaml", /^(\w[\w-]*:( .*)?\n)(\s+[\w-]+:( .*)?|\s*- .*)(\n|$)/],
   ["toml", /^\[[\w.-]+\]\s*\n\s*\w[\w-]*\s*=/m],
-  ["css", /^\s*([.#]?[\w-]+(\s*[>+~,]\s*[.#]?[\w-]+)*)\s*\{[^}]*:[^}]*;?\s*\}?/m],
+  ["css", /^\s*(?!return\b|else\b|do\b|try\b|finally\b)([.#]?[\w-]+(\s*[>+~,]\s*[.#]?[\w-]+)*)\s*\{[^}]*:[^}]*;?\s*\}?/m],
   ["tsx", /<\w+[^>]*>[\s\S]*<\/\w+>|return \(\s*\n?\s*</],
   ["typescript", /\b(interface \w+|type \w+\s*=|: (string|number|boolean|void|unknown)\b|as const|import type|enum \w+)/],
   ["javascript", /\b(const|let|var|function|=>|require\(|module\.exports|console\.log|import .* from|export (default|const|function))\b/],
