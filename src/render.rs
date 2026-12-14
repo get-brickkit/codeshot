@@ -3,6 +3,7 @@
 
 use crate::color::{self, Rgba};
 use crate::fonts::{self, Font};
+use crate::frames::{self, Background};
 use crate::theme::{Frame, Theme};
 use std::fmt::Write;
 use std::sync::LazyLock;
@@ -56,126 +57,12 @@ pub fn parse_ranges(spec: &str) -> Result<Vec<(usize, usize)>, String> {
         .collect()
 }
 
-struct RaysoColors {
-    bg: Rgba,
-    control: Rgba,
-    title: Rgba,
-    shadow_border: Rgba,
-    highlight_border: Rgba,
-}
-
-// ray.so app/globals.css.
-const DARK: RaysoColors = RaysoColors {
-    bg: Rgba::hex(0, 0, 0, 0.75),
-    control: Rgba::hex(255, 255, 255, 0.2),
-    title: Rgba::hex(255, 255, 255, 0.6),
-    shadow_border: Rgba::hex(0, 0, 0, 0.8),
-    highlight_border: Rgba::hex(255, 255, 255, 0.3),
-};
-const LIGHT: RaysoColors = RaysoColors {
-    bg: Rgba::hex(255, 255, 255, 0.75),
-    control: Rgba::hex(0, 0, 0, 0.2),
-    title: Rgba::hex(0, 0, 0, 0.6),
-    shadow_border: Rgba::hex(0, 0, 0, 0.1),
-    highlight_border: Rgba::hex(255, 255, 255, 0.75),
-};
-
-/// The window's measurements and colors, from ray.so's CSS or from brickkit.dev's code block.
-struct Style {
-    radius: f32,
-    font_size: f32,
-    line: f32,
-    /// Height of the title bar, and the y of its dots' centers.
-    bar: f32,
-    bar_cy: f32,
-    /// A 1px rule under the bar.
-    bar_rule: Option<Rgba>,
-    dot_r: f32,
-    dot_x: f32,
-    dot_step: f32,
-    dot_color: Rgba,
-    title_mono: bool,
-    title_color: Rgba,
-    /// None centers the title; Some(x) starts it x from the window's left edge.
-    title_x: Option<f32>,
-    pad_top: f32,
-    pad_x: f32,
-    pad_bottom: f32,
-    window: Rgba,
-    /// (outset, stroke width, color); a negative outset draws inside the window.
-    rings: Vec<(f32, f32, Rgba)>,
-    /// (y offset, blur, spread, color), as CSS box-shadow.
-    shadows: Vec<(f32, f32, f32, Rgba)>,
-    highlight_bg: Rgba,
-    highlight_bar: Rgba,
-}
-
-fn style(theme: &Theme, dark: bool) -> Style {
-    let fg = theme.foreground(dark);
-    if theme.frame == Frame::Brick {
-        // www/src/styles/app.css: .demo-window, .demo-window-bar, .hero-window, .home-code pre.
-        let var = |name: &str| theme.color(dark, name).unwrap_or(fg);
-        let (border, accent) = (var("--brick-border"), var("--brick-accent"));
-        return Style {
-            radius: 0.0,
-            font_size: 13.0,
-            line: 13.0 * 1.7,
-            bar: 40.0,
-            bar_cy: 20.0,
-            bar_rule: Some(border),
-            dot_r: 5.0,
-            dot_x: 14.0 + 5.0,
-            dot_step: 10.0 + 7.0,
-            dot_color: border,
-            title_mono: true,
-            title_color: var("--brick-muted"),
-            title_x: Some(14.0 + 3.0 * 10.0 + 3.0 * 7.0 + 8.0),
-            pad_top: 16.0,
-            pad_x: 20.0,
-            pad_bottom: 16.0,
-            window: var("--brick-card"),
-            rings: vec![(-0.5, 1.0, border)],
-            shadows: vec![(28.0, 64.0, -28.0, var("--brick-shadow"))],
-            highlight_bg: Rgba { a: 0.12, ..accent },
-            highlight_bar: accent,
-        };
-    }
-    // ray.so app/globals.css and DefaultFrame.module.css.
-    let frame = if dark { &DARK } else { &LIGHT };
-    Style {
-        radius: 18.0,
-        font_size: 15.0,
-        line: 22.5,
-        bar: 34.0,
-        bar_cy: 22.0,
-        bar_rule: None,
-        dot_r: 7.0,
-        dot_x: 16.0 + 7.0,
-        dot_step: 14.0 + 9.0,
-        dot_color: frame.control,
-        title_mono: false,
-        title_color: frame.title,
-        title_x: None,
-        pad_top: 16.0,
-        pad_x: 16.0,
-        pad_bottom: 21.0,
-        window: frame.bg,
-        rings: vec![(0.5, 1.0, frame.highlight_border), (1.25, 0.5, frame.shadow_border)],
-        shadows: [(12.0, 10.0, 0.06), (41.8, 33.4, 0.086), (100.0, 80.0, 0.12)]
-            .map(|(dy, blur, a)| (dy, blur, 0.0, Rgba::hex(0, 0, 0, a)))
-            .to_vec(),
-        highlight_bg: theme
-            .color(dark, "--ray-highlight")
-            .unwrap_or(if dark { Rgba::hex(255, 255, 255, 0.08) } else { Rgba::hex(0, 0, 0, 0.05) }),
-        highlight_bar: theme.color(dark, "--ray-highlight-border").unwrap_or(fg),
-    }
-}
-
 pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     let theme = o.theme;
     let dark = theme.is_dark(o.dark);
     let fg = theme.foreground(dark);
-    let st = style(theme, dark);
+    let look = frames::look(theme, dark);
+    let st = &look.style;
     // Themes may name a font that isn't built in (Söhne Mono is commercial).
     let font: &Font = o.font.or(theme.font.as_deref()).and_then(fonts::find).unwrap_or(&fonts::FONTS[0]);
     let (regular, bold) = (font.face(false), font.face(true));
@@ -215,28 +102,35 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     let mut s = String::new();
     let _ = write!(s, r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">"#);
 
+    let geom = frames::Geom { theme, dark, background: o.background, w, h, padding: p, wx, wy, win_w, win_h };
+    let decor = look.decorate.map(|f| f(&geom)).unwrap_or_default();
+
     if o.background {
         s.push_str("<defs>");
-        if theme.frame == Frame::Brick {
-            // The hero's fades over its dither (.brick-hero::after); png() paints the dither underneath.
-            let bg = theme.color(dark, "--brick-background").unwrap_or(fg);
-            let _ = write!(
-                s,
-                r#"<linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" {}/><stop offset="0.18" {}/></linearGradient><linearGradient id="bottom" x1="0" y1="1" x2="0" y2="0"><stop offset="0.06" {}/><stop offset="0.52" {}/></linearGradient>"#,
-                bg.stop(), Rgba { a: 0.0, ..bg }.stop(), bg.stop(), Rgba { a: 0.0, ..bg }.stop()
-            );
-        } else {
-            let from = color::parse(&theme.background.from).ok_or("bad theme background")?;
-            let to = color::parse(&theme.background.to).ok_or("bad theme background")?;
-            // CSS linear-gradient(140deg): the line runs at 140° from "to top", long enough to reach the corners.
-            let (sin, cos) = 140f32.to_radians().sin_cos();
-            let half = (w * sin.abs() + h * cos.abs()) / 2.0;
-            let (cx, cy, dx, dy) = (w / 2.0, h / 2.0, sin * half, -cos * half);
-            let _ = write!(
-                s,
-                r#"<linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="{}" y1="{}" x2="{}" y2="{}"><stop offset="0" {}/><stop offset="1" {}/></linearGradient>"#,
-                cx - dx, cy - dy, cx + dx, cy + dy, from.stop(), to.stop()
-            );
+        match look.background {
+            Background::Dither => {
+                // The hero's fades over its dither (.brick-hero::after); png() paints the dither underneath.
+                let bg = theme.color(dark, "--brick-background").unwrap_or(fg);
+                let _ = write!(
+                    s,
+                    r#"<linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" {}/><stop offset="0.18" {}/></linearGradient><linearGradient id="bottom" x1="0" y1="1" x2="0" y2="0"><stop offset="0.06" {}/><stop offset="0.52" {}/></linearGradient>"#,
+                    bg.stop(), Rgba { a: 0.0, ..bg }.stop(), bg.stop(), Rgba { a: 0.0, ..bg }.stop()
+                );
+            }
+            Background::Gradient => {
+                let from = color::parse(&theme.background.from).ok_or("bad theme background")?;
+                let to = color::parse(&theme.background.to).ok_or("bad theme background")?;
+                // CSS linear-gradient(140deg): the line runs at 140° from "to top", long enough to reach the corners.
+                let (sin, cos) = 140f32.to_radians().sin_cos();
+                let half = (w * sin.abs() + h * cos.abs()) / 2.0;
+                let (cx, cy, dx, dy) = (w / 2.0, h / 2.0, sin * half, -cos * half);
+                let _ = write!(
+                    s,
+                    r#"<linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="{}" y1="{}" x2="{}" y2="{}"><stop offset="0" {}/><stop offset="1" {}/></linearGradient>"#,
+                    cx - dx, cy - dy, cx + dx, cy + dy, from.stop(), to.stop()
+                );
+            }
+            Background::Solid(_) | Background::Custom => {}
         }
         // A box-shadow is not drawn under its box, so the shadows are masked to outside the window.
         let _ = write!(
@@ -251,11 +145,21 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
             );
         }
         s.push_str("</defs>");
-        if theme.frame == Frame::Brick {
-            let _ = write!(s, r#"<rect width="{w}" height="{h}" fill="url(#top)"/><rect width="{w}" height="{h}" fill="url(#bottom)"/>"#);
-        } else {
-            let _ = write!(s, r#"<rect width="{w}" height="{h}" fill="url(#bg)"/>"#);
+        match look.background {
+            Background::Dither => {
+                let _ = write!(s, r#"<rect width="{w}" height="{h}" fill="url(#top)"/><rect width="{w}" height="{h}" fill="url(#bottom)"/>"#);
+            }
+            Background::Gradient => {
+                let _ = write!(s, r#"<rect width="{w}" height="{h}" fill="url(#bg)"/>"#);
+            }
+            Background::Solid(c) => {
+                let _ = write!(s, r#"<rect width="{w}" height="{h}" {}/>"#, c.fill());
+            }
+            Background::Custom => {}
         }
+    }
+    s.push_str(&decor.under);
+    if o.background && !st.shadows.is_empty() {
         s.push_str(r#"<g mask="url(#outside)">"#);
         for (i, (dy, _, spread, c)) in st.shadows.iter().enumerate() {
             let _ = write!(
@@ -280,10 +184,10 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     }
 
     let cy = wy + st.bar_cy;
-    for i in 0..3 {
+    for i in 0..if st.dot_r > 0.0 { 3 } else { 0 } {
         let _ = write!(s, r#"<circle cx="{}" cy="{cy}" r="{}" {}/>"#, wx + st.dot_x + i as f32 * st.dot_step, st.dot_r, st.dot_color.fill());
     }
-    if let Some(title) = o.title {
+    if let Some(title) = o.title.filter(|_| st.bar > 0.0) {
         let mut d = String::new();
         let tm = fonts::metrics(title_face, 12.0);
         let x = st.title_x.map_or(wx + (win_w - title_w) / 2.0, |x| wx + x);
@@ -303,7 +207,7 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
             let n = (i + 1).to_string();
             let mut d = String::new();
             fonts::text(&mut d, &regular, &n, code_x - 20.0 - n.len() as f32 * adv, baseline, size, LETTER_SPACING);
-            let _ = write!(s, r#"<path d="{d}" {} opacity="0.35"/>"#, fg.fill());
+            let _ = write!(s, r#"<path d="{d}" {}/>"#, st.line_number.unwrap_or(Rgba { a: fg.a * 0.35, ..fg }).fill());
         }
         let mut col = 0;
         for (style, text) in tokens {
@@ -321,6 +225,8 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
             }
         }
     }
+
+    s.push_str(&decor.over);
 
     if o.background && theme.watermark && o.padding >= 32 {
         // The mark sits on the background: the Brick theme's follows its mode, the others' are fixed.
@@ -357,8 +263,9 @@ pub fn png(o: &Options) -> Result<Vec<u8>, String> {
     let tree = resvg::usvg::Tree::from_str(&svg, &Default::default(), &Default::default()).map_err(|e| format!("svg: {e}"))?;
     let (pw, ph) = ((w * o.scale).ceil() as u32, (h * o.scale).ceil() as u32);
     let mut pixmap = resvg::tiny_skia::Pixmap::new(pw, ph).ok_or("image too large")?;
-    if o.background && o.theme.frame == Frame::Brick {
-        dither(&mut pixmap, o.theme, o.theme.is_dark(o.dark), o.scale);
+    let dark = o.theme.is_dark(o.dark);
+    if o.background && matches!(frames::look(o.theme, dark).background, Background::Dither) {
+        dither(&mut pixmap, o.theme, dark, o.scale);
     }
     resvg::render(&tree, resvg::tiny_skia::Transform::from_scale(o.scale, o.scale), &mut pixmap.as_mut());
     pixmap.encode_png().map_err(|e| format!("png: {e}"))

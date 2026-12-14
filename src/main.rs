@@ -1,5 +1,6 @@
 mod color;
 mod fonts;
+mod frames;
 mod render;
 mod theme;
 
