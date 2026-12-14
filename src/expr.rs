@@ -133,8 +133,13 @@ impl<'de> Deserialize<'de> for Template {
 
 impl Template {
     pub fn eval(&self, g: &Geom) -> String {
-        self.0.iter().fold(String::new(), |s, (lit, e)| format!("{s}{lit}{}", e.as_ref().map_or(String::new(), |e| e.eval(g).to_string())))
+        self.0.iter().fold(String::new(), |s, (lit, e)| format!("{s}{}{}", xml_attr(lit), e.as_ref().map_or(String::new(), |e| e.eval(g).to_string())))
     }
+}
+
+/// Template text goes into an SVG attribute: a theme file cannot close the quote or open a tag.
+fn xml_attr(s: &str) -> String {
+    s.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 pub fn parse(src: &str) -> Result<Expr, String> {
@@ -293,6 +298,12 @@ mod tests {
         assert_eq!(t.eval(&geom()), "M64 64.5V0Z");
         assert!(serde_json::from_str::<Template>(r#""M{nope}""#).is_err());
         assert!(serde_json::from_str::<Template>(r#""M{wx""#).is_err());
+    }
+
+    #[test]
+    fn template_text_cannot_leave_its_attribute() {
+        let t: Template = serde_json::from_str(r#""M0 0\"/><rect x=\"{wx}""#).unwrap();
+        assert_eq!(t.eval(&geom()), "M0 0&quot;/&gt;&lt;rect x=&quot;64");
     }
 
     #[test]
