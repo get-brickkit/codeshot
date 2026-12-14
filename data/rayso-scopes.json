@@ -1,0 +1,205 @@
+{
+ "colors": {
+  "editor.foreground": "--ray-foreground",
+  "editor.background": "--ray-background",
+  "terminal.ansiBlack": "--ray-ansi-black",
+  "terminal.ansiRed": "--ray-ansi-red",
+  "terminal.ansiGreen": "--ray-ansi-green",
+  "terminal.ansiYellow": "--ray-ansi-yellow",
+  "terminal.ansiBlue": "--ray-ansi-blue",
+  "terminal.ansiMagenta": "--ray-ansi-magenta",
+  "terminal.ansiCyan": "--ray-ansi-cyan",
+  "terminal.ansiWhite": "--ray-ansi-white",
+  "terminal.ansiBrightBlack": "--ray-ansi-bright-black",
+  "terminal.ansiBrightRed": "--ray-ansi-bright-red",
+  "terminal.ansiBrightGreen": "--ray-ansi-bright-green",
+  "terminal.ansiBrightYellow": "--ray-ansi-bright-yellow",
+  "terminal.ansiBrightBlue": "--ray-ansi-bright-blue",
+  "terminal.ansiBrightMagenta": "--ray-ansi-bright-magenta",
+  "terminal.ansiBrightCyan": "--ray-ansi-bright-cyan",
+  "terminal.ansiBrightWhite": "--ray-ansi-bright-white"
+ },
+ "tokenColors": [
+  {
+   "scope": [
+    "keyword.operator.accessor",
+    "meta.group.braces.round.function.arguments",
+    "meta.template.expression",
+    "markup.fenced_code meta.embedded.block"
+   ],
+   "foreground": "--ray-foreground"
+  },
+  {
+   "scope": [
+    "emphasis"
+   ],
+   "fontStyle": "italic"
+  },
+  {
+   "scope": [
+    "strong",
+    "markup.heading.markdown",
+    "markup.bold.markdown"
+   ],
+   "fontStyle": "bold"
+  },
+  {
+   "scope": [
+    "markup.italic.markdown"
+   ],
+   "fontStyle": "italic"
+  },
+  {
+   "scope": [
+    "meta.link.inline.markdown"
+   ],
+   "foreground": "--ray-token-link",
+   "fontStyle": "underline"
+  },
+  {
+   "scope": [
+    "string",
+    "markup.fenced_code",
+    "markup.inline",
+    "string.quoted.docstring.multi.python"
+   ],
+   "foreground": "--ray-token-string"
+  },
+  {
+   "scope": [
+    "comment",
+    "string.quoted.docstring.multi",
+    "meta.diff.header.from-file",
+    "meta.diff.header.to-file"
+   ],
+   "foreground": "--ray-token-comment"
+  },
+  {
+   "scope": [
+    "constant.numeric",
+    "constant.language",
+    "constant.other.placeholder",
+    "constant.character.format.placeholder",
+    "variable.language.this",
+    "variable.other.object",
+    "variable.other.class",
+    "variable.other.constant",
+    "meta.property-name",
+    "meta.property-value",
+    "support"
+   ],
+   "foreground": "--ray-token-constant"
+  },
+  {
+   "scope": [
+    "keyword",
+    "storage.modifier",
+    "storage.type",
+    "storage.control.clojure",
+    "entity.name.function.clojure",
+    "entity.name.tag.yaml",
+    "support.function.node",
+    "support.type.property-name.json",
+    "punctuation.separator.key-value",
+    "punctuation.definition.template-expression"
+   ],
+   "foreground": "--ray-token-keyword"
+  },
+  {
+   "scope": [
+    "variable.parameter.function"
+   ],
+   "foreground": "--ray-token-parameter"
+  },
+  {
+   "scope": [
+    "support.function",
+    "entity.name.type",
+    "entity.other.inherited-class",
+    "meta.function-call",
+    "meta.instance.constructor",
+    "entity.other.attribute-name",
+    "entity.name.function",
+    "constant.keyword.clojure"
+   ],
+   "foreground": "--ray-token-function"
+  },
+  {
+   "scope": [
+    "entity.name.tag",
+    "string.quoted",
+    "string.regexp",
+    "string.interpolated",
+    "string.template",
+    "string.unquoted.plain.out.yaml",
+    "keyword.other.template"
+   ],
+   "foreground": "--ray-token-string-expression"
+  },
+  {
+   "scope": [
+    "punctuation.definition.arguments",
+    "punctuation.definition.dict",
+    "punctuation.separator",
+    "meta.function-call.arguments"
+   ],
+   "foreground": "--ray-token-punctuation"
+  },
+  {
+   "scope": [
+    "markup.underline.link",
+    "punctuation.definition.metadata.markdown"
+   ],
+   "foreground": "--ray-token-link"
+  },
+  {
+   "scope": [
+    "beginning.punctuation.definition.list.markdown"
+   ],
+   "foreground": "--ray-token-string"
+  },
+  {
+   "scope": [
+    "punctuation.definition.string.begin.markdown",
+    "punctuation.definition.string.end.markdown",
+    "string.other.link.title.markdown",
+    "string.other.link.description.markdown"
+   ],
+   "foreground": "--ray-token-keyword"
+  },
+  {
+   "scope": [
+    "constant.numeric.decimal",
+    "constant.language.boolean",
+    "meta.var.exp.ts"
+   ],
+   "foreground": "--ray-token-number"
+  },
+  {
+   "scope": [
+    "meta.objectliteral"
+   ],
+   "foreground": "--ray-token-object-literal"
+  },
+  {
+   "scope": [
+    "support.variable.property"
+   ],
+   "foreground": "--ray-token-property"
+  },
+  {
+   "scope": [
+    "punctuation.definition.deleted.diff",
+    "markup.deleted.diff"
+   ],
+   "foreground": "--ray-token-diff-deleted"
+  },
+  {
+   "scope": [
+    "punctuation.definition.inserted.diff",
+    "markup.inserted.diff"
+   ],
+   "foreground": "--ray-token-diff-inserted"
+  }
+ ]
+}

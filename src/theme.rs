@@ -1,0 +1,151 @@
+//! Brick's brand themes and ray.so's public themes, turned into syntect themes with ray.so's own
+//! scope-to-color rules (data/rayso-scopes.json), so tokens get the colors ray.so gives them.
+
+use crate::color::{self, Rgba};
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::str::FromStr;
+use std::sync::LazyLock;
+use syntect::highlighting as hl;
+
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Theme {
+    pub id: String,
+    pub name: String,
+    pub background: Background,
+    pub font: Option<String>,
+    #[serde(default)]
+    pub partner: bool,
+    #[serde(default)]
+    pub line_numbers: bool,
+    pub syntax: Syntax,
+    /// Mode when neither --dark nor --light is given. ray.so defaults to dark.
+    pub prefers: Option<String>,
+    /// Draw the Brick logo and brickkit.dev on the background.
+    #[serde(default)]
+    pub watermark: bool,
+}
+
+#[derive(Deserialize, Debug)]
+pub struct Background {
+    pub from: String,
+    pub to: String,
+}
+
+#[derive(Deserialize, Debug)]
+pub struct Syntax {
+    pub light: Option<HashMap<String, String>>,
+    pub dark: Option<HashMap<String, String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Scopes {
+    token_colors: Vec<TokenColor>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TokenColor {
+    scope: Vec<String>,
+    foreground: Option<String>,
+    font_style: Option<String>,
+}
+
+pub static THEMES: LazyLock<Vec<Theme>> = LazyLock::new(|| {
+    let mut all: Vec<Theme> = serde_json::from_str(include_str!("../data/brand-themes.json")).expect("brand-themes.json");
+    all.extend(serde_json::from_str::<Vec<Theme>>(include_str!("../data/rayso-themes.json")).expect("rayso-themes.json"));
+    all
+});
+
+static SCOPES: LazyLock<Scopes> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../data/rayso-scopes.json")).expect("rayso-scopes.json"));
+
+pub fn find(id: &str) -> Option<&'static Theme> {
+    THEMES.iter().find(|t| t.id.eq_ignore_ascii_case(id))
+}
+
+impl Theme {
+    pub fn modes(&self) -> &'static str {
+        match (self.syntax.dark.is_some(), self.syntax.light.is_some()) {
+            (true, true) => "dark/light",
+            (true, false) => "dark",
+            _ => "light",
+        }
+    }
+
+    /// Resolves the mode: a theme with one mode always uses it, as on ray.so.
+    pub fn is_dark(&self, asked: Option<bool>) -> bool {
+        match (self.syntax.dark.is_some(), self.syntax.light.is_some()) {
+            (true, true) => asked.unwrap_or(self.prefers.as_deref() != Some("light")),
+            (dark, _) => dark,
+        }
+    }
+
+    pub fn vars(&self, dark: bool) -> &HashMap<String, String> {
+        let (want, other) = if dark { (&self.syntax.dark, &self.syntax.light) } else { (&self.syntax.light, &self.syntax.dark) };
+        want.as_ref().or(other.as_ref()).expect("a theme has at least one mode")
+    }
+
+    pub fn color(&self, dark: bool, var: &str) -> Option<Rgba> {
+        self.vars(dark).get(var).and_then(|c| color::parse(c))
+    }
+
+    pub fn foreground(&self, dark: bool) -> Rgba {
+        self.color(dark, "--ray-foreground").unwrap_or(if dark { Rgba::hex(255, 255, 255, 1.0) } else { Rgba::hex(0, 0, 0, 1.0) })
+    }
+
+    pub fn syntect(&self, dark: bool) -> hl::Theme {
+        let rgba = |c: Rgba| hl::Color { r: c.r, g: c.g, b: c.b, a: (c.a * 255.0).round() as u8 };
+        let scopes = SCOPES
+            .token_colors
+            .iter()
+            .filter(|t| !t.scope.is_empty())
+            .filter_map(|t| {
+                let fg = t.foreground.as_deref().and_then(|v| self.color(dark, v)).map(rgba);
+                let bold = t.font_style.as_deref().is_some_and(|s| s.contains("bold"));
+                if fg.is_none() && !bold {
+                    return None;
+                }
+                Some(hl::ThemeItem {
+                    scope: hl::ScopeSelectors::from_str(&t.scope.join(", ")).ok()?,
+                    style: hl::StyleModifier { foreground: fg, background: None, font_style: bold.then_some(hl::FontStyle::BOLD) },
+                })
+            })
+            .collect();
+        hl::Theme {
+            settings: hl::ThemeSettings { foreground: Some(rgba(self.foreground(dark))), ..Default::default() },
+            scopes,
+            ..Default::default()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_theme_color_parses() {
+        for t in THEMES.iter() {
+            for c in [&t.background.from, &t.background.to] {
+                assert!(color::parse(c).is_some(), "{}: {c}", t.id);
+            }
+            for vars in [&t.syntax.dark, &t.syntax.light].into_iter().flatten() {
+                for (k, v) in vars {
+                    assert!(color::parse(v).is_some(), "{} {k}: {v}", t.id);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn brand_themes_come_first_and_ids_are_unique() {
+        assert_eq!(THEMES[0].id, "brick");
+        let mut ids: Vec<_> = THEMES.iter().map(|t| t.id.as_str()).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), THEMES.len());
+    }
+}
