@@ -23,6 +23,7 @@ interface State {
   lines: boolean | null; // null: the theme's own
   title: string;
   mask: boolean;
+  scale: number; // export pixel ratio: 1, 2 or 4
 }
 interface Block { lang?: string; title?: string; code: string }
 
@@ -41,10 +42,27 @@ const SAMPLE = `export const ship = orders.action({
 });`;
 
 const KEY = "plaq:v1";
-const DEFAULTS: State = { code: SAMPLE, theme: "brick", dark: true, padding: 64, size: "auto", lang: "auto", font: "theme", lines: null, title: "", mask: true };
+const DEFAULTS: State = { code: SAMPLE, theme: "brick", dark: true, padding: 64, size: "auto", lang: "auto", font: "theme", lines: null, title: "", mask: true, scale: 2 };
+/** A saved or shared state, with anything that no longer fits (a removed theme, a bad padding) put back to the default. */
+function sanitize(v: Partial<State>): State {
+  const s: State = { ...DEFAULTS, ...v };
+  const bool = (x: unknown, d: boolean) => (typeof x === "boolean" ? x : d);
+  s.code = typeof s.code === "string" ? s.code : DEFAULTS.code;
+  s.title = typeof s.title === "string" ? s.title.slice(0, 60) : "";
+  if (!findTheme(s.theme)) s.theme = DEFAULTS.theme;
+  if (!(PADDINGS as readonly number[]).includes(s.padding)) s.padding = DEFAULTS.padding;
+  if (!["auto", "x", "square"].includes(s.size)) s.size = "auto";
+  if (s.lang !== "auto" && !(s.lang in LANGS)) s.lang = "auto";
+  if (s.font !== "theme" && !(FONTS as readonly string[]).includes(s.font)) s.font = "theme";
+  if (![1, 2, 4].includes(s.scale)) s.scale = DEFAULTS.scale;
+  s.dark = bool(s.dark, true);
+  s.mask = bool(s.mask, true);
+  s.lines = s.lines === null ? null : bool(s.lines, false);
+  return s;
+}
 const state: State = (() => {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    return sanitize(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
   } catch {
     return { ...DEFAULTS };
   }
@@ -60,7 +78,13 @@ const el = {
   toast: $("toast"), kbd: $("kbd"), install: $("install"), field: $<HTMLCanvasElement>("field"),
 };
 
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const save = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // Storage is full or off: the page works, it just forgets.
+  }
+};
 const theme = (): Theme => findTheme(state.theme) ?? THEMES[0]!;
 const language = () => (state.lang === "auto" ? detectLanguage(state.code) : state.lang);
 
@@ -255,7 +279,7 @@ function toast(msg: string) {
 
 async function copyImage() {
   try {
-    const png = options(true).then(toPng);
+    const png = options(true).then((o) => toPng(o, state.scale));
     await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
     toast("Image copied");
   } catch (e) {
@@ -270,7 +294,7 @@ function save_(blob: Blob, name: string) {
 }
 async function download() {
   try {
-    save_(await toPng(await options(true)), `${stamp()}.png`);
+    save_(await toPng(await options(true), state.scale), `${stamp()}.png`);
     toast("Downloaded");
   } catch (e) {
     toast(`Could not export: ${(e as Error).message}`);
@@ -280,7 +304,7 @@ async function downloadAll() {
   for (const [i, b] of blocks.entries()) {
     const s = { ...state, code: tidy(b.code), title: b.title ?? "" };
     const lang = langId(b.lang) ?? detectLanguage(s.code);
-    save_(await toPng(await options(true, s, lang)), `${String(i + 1).padStart(2, "0")}-${(b.title ?? "code").replace(/[^\w.-]+/g, "-")}.png`);
+    save_(await toPng(await options(true, s, lang), state.scale), `${String(i + 1).padStart(2, "0")}-${(b.title ?? "code").replace(/[^\w.-]+/g, "-")}.png`);
     await new Promise((r) => setTimeout(r, 250));
   }
   toast(`Downloaded ${blocks.length} images`);
