@@ -47,7 +47,7 @@ fn backdrop(g: &Geom) -> Decor {
     s += &format!(r#"<rect width="{}" height="{}" fill="{}"/>"#, g.w, g.h, if g.dark { "#0f172a" } else { "#ffffff" });
     // .beams: 1293px wide, centered, 200px left of center and 200px above the top in dark mode.
     let (bx, by) = if g.dark { (g.w / 2.0 - 646.5 - 200.0, -200.0) } else { (g.w / 2.0 - 646.5, 0.0) };
-    s += &image(include_bytes!("../../assets/rayso/tailwind-beams.png"), "image/png", bx, by, 1293.0, 350.0, "");
+    s += &image(include_bytes!("../../assets/rayso/tailwind-beams.webp"), "image/webp", bx, by, 1293.0, 350.0, "");
 
     // Grid lines sit 1.5rem outside the window's padding box and fade over their last 4rem at both ends.
     let line = if g.dark { Rgba::hex(255, 255, 255, 0.1) } else { Rgba::hex(0x02, 0x06, 0x17, 0.1) };

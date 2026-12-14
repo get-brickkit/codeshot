@@ -51,7 +51,7 @@ fn noir(g: &Geom) -> Decor {
         return Decor::default();
     }
     // background-size: cover, centered.
-    let under = image(include_bytes!("../../assets/rayso/distortion.png"), "image/png", 0.0, 0.0, g.w, g.h, r#"preserveAspectRatio="xMidYMid slice""#);
+    let under = image(include_bytes!("../../assets/rayso/distortion.webp"), "image/webp", 0.0, 0.0, g.w, g.h, r#"preserveAspectRatio="xMidYMid slice""#);
     Decor { under, over: String::new() }
 }
 

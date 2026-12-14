@@ -31,10 +31,10 @@ fn decorate(g: &Geom) -> Decor {
     }
     // background-size: cover, centered.
     let bytes: &[u8] = if g.dark {
-        include_bytes!("../../assets/rayso/resend-resend-pattern-dark.png")
+        include_bytes!("../../assets/rayso/resend-resend-pattern-dark.webp")
     } else {
-        include_bytes!("../../assets/rayso/resend-resend-pattern-light.png")
+        include_bytes!("../../assets/rayso/resend-resend-pattern-light.webp")
     };
-    let under = image(bytes, "image/png", 0.0, 0.0, g.w, g.h, r#"preserveAspectRatio="xMidYMid slice""#);
+    let under = image(bytes, "image/webp", 0.0, 0.0, g.w, g.h, r#"preserveAspectRatio="xMidYMid slice""#);
     Decor { under, over: String::new() }
 }
