@@ -453,7 +453,12 @@ el.scale.addEventListener("valuechange", (e) => {
   const v = Number((e as CustomEvent<{ value: string }>).detail.value);
   if (v !== state.scale) ((state.scale = v), save());
 });
-el.install.onclick = () => navigator.clipboard.writeText("cargo install --git https://github.com/get-brickkit/plaq").then(() => toast("Install line copied"));
+el.install.onclick = () =>
+  navigator.clipboard.writeText("cargo install --git https://github.com/get-brickkit/plaq").then(() => {
+    toast("Install line copied");
+    el.install.textContent = "Copied";
+    setTimeout(() => (el.install.textContent = "Copy"), 1600);
+  });
 
 // ⌘ on a Mac, Ctrl elsewhere. Typing in a field keeps its own keys, except save.
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);

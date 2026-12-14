@@ -72,8 +72,18 @@
     </main>
 
     <footer class="wrap foot">
-      <p>plaq by <a href="https://brickkit.dev">Brick</a>. Made by <a href="https://x.com/chandra_7852">Chandra Prakash</a>. Brick is a TypeScript backend framework.</p>
-      <p><a href="https://github.com/get-brickkit/plaq">GitHub</a> <button id="install" type="button" title="Copy"><code>cargo install --git https://github.com/get-brickkit/plaq</code></button></p>
+      <div class="foot-about">
+        <p class="foot-brand"><img src="/logo.svg" alt="" width="20" height="20" /><b>plaq</b><span>by <a href="https://brickkit.dev">Brick</a></span></p>
+        <p><a href="https://brickkit.dev">Brick is a TypeScript backend framework.</a></p>
+        <p class="foot-links"><a href="https://github.com/get-brickkit/plaq">GitHub</a><a href="https://x.com/chandra_7852">Made by Chandra Prakash</a></p>
+      </div>
+      <div class="foot-install">
+        <p id="install-label">Install the CLI</p>
+        <div class="install-line">
+          <code aria-labelledby="install-label">cargo install --git https://github.com/get-brickkit/plaq</code>
+          <button id="install" type="button" aria-label="Copy the install line">Copy</button>
+        </div>
+      </div>
     </footer>
     <div id="toast" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
