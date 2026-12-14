@@ -1,11 +1,14 @@
 //! Fonts built into the binary, read with skrifa, and drawing text as glyph outlines.
 //!
-//! Text is drawn as paths, one glyph per character, with no shaping. That keeps `===` as three
-//! glyphs (ray.so turns ligatures off) and puts every character on the monospace grid.
+//! Text is drawn as paths, one glyph per character, on the monospace grid. Code lines can be
+//! shaped with `calt` and `liga` (see `shape`), which joins `=>` and `===` in the fonts that
+//! have such ligatures. Those fonts keep one glyph per cell, so the grid stays valid.
 
 use skrifa::instance::{LocationRef, Size};
 use skrifa::metrics::GlyphMetrics;
 use skrifa::outline::{DrawSettings, OutlinePen};
+use rustybuzz::ttf_parser::Tag;
+use skrifa::raw::TableProvider;
 use skrifa::{FontRef, GlyphId, MetadataProvider, OutlineGlyphCollection};
 use std::fmt::Write;
 use std::sync::LazyLock;
@@ -16,6 +19,8 @@ pub struct Face {
     outlines: OutlineGlyphCollection<'static>,
     widths: GlyphMetrics<'static>,
     upem: f32,
+    /// Set only when the font has `calt` or `liga`, so other fonts skip shaping.
+    shaper: Option<rustybuzz::Face<'static>>,
 }
 
 impl Face {
@@ -25,6 +30,7 @@ impl Face {
             outlines: font.outline_glyphs(),
             widths: font.glyph_metrics(Size::unscaled(), LocationRef::default()),
             upem: font.metrics(Size::unscaled(), LocationRef::default()).units_per_em as f32,
+            shaper: has_ligatures(&font).then(|| rustybuzz::Face::from_slice(data, 0)).flatten(),
             font,
         }
     }
@@ -32,6 +38,11 @@ impl Face {
     fn glyph(&self, c: char) -> GlyphId {
         self.font.charmap().map(c).unwrap_or(GlyphId::NOTDEF)
     }
+}
+
+fn has_ligatures(font: &FontRef) -> bool {
+    let Ok(features) = font.gsub().and_then(|g| g.feature_list()) else { return false };
+    features.feature_records().iter().any(|r| matches!(r.feature_tag().into_bytes(), [b'c', b'a', b'l', b't'] | [b'l', b'i', b'g', b'a']))
 }
 
 pub struct Font {
@@ -99,10 +110,30 @@ pub fn width(face: &Face, text: &str, size: f32, spacing: f32) -> f32 {
 /// Appends the outline of `c` at (`x`, `baseline`) to `d`. A missing glyph draws the font's
 /// .notdef box, so it shows instead of vanishing.
 pub fn glyph(d: &mut String, face: &Face, c: char, x: f32, baseline: f32, size: f32) {
-    if let Some(g) = face.outlines.get(face.glyph(c)) {
+    glyph_id(d, face, face.glyph(c), x, baseline, size);
+}
+
+/// Appends the outline of glyph `id` at (`x`, `baseline`) to `d`.
+pub fn glyph_id(d: &mut String, face: &Face, id: GlyphId, x: f32, baseline: f32, size: f32) {
+    if let Some(g) = face.outlines.get(id) {
         let settings = DrawSettings::unhinted(Size::unscaled(), LocationRef::default());
         let _ = g.draw(settings, &mut Path { d, x, y: baseline, scale: size / face.upem });
     }
+}
+
+/// Shapes `chars` (one code line) with `calt` and `liga`. Returns each glyph with the index of the
+/// first character it covers, so a ligature glyph sits at its first cell and the cells it
+/// replaces get no glyph. A font without those features gets one glyph per character.
+pub fn shape(face: &Face, chars: &[char]) -> Vec<(usize, GlyphId)> {
+    let Some(shaper) = &face.shaper else { return chars.iter().enumerate().map(|(i, &c)| (i, face.glyph(c))).collect() };
+    let mut buf = rustybuzz::UnicodeBuffer::new();
+    for (i, &c) in chars.iter().enumerate() {
+        buf.add(c, i as u32);
+    }
+    buf.set_direction(rustybuzz::Direction::LeftToRight);
+    let features = [rustybuzz::Feature::new(Tag::from_bytes(b"calt"), 1, ..), rustybuzz::Feature::new(Tag::from_bytes(b"liga"), 1, ..)];
+    let out = rustybuzz::shape(shaper, &features, buf);
+    out.glyph_infos().iter().map(|g| (g.cluster as usize, GlyphId::new(g.glyph_id))).collect()
 }
 
 /// Appends `text` starting at `x`, each glyph advancing by its own width plus `spacing`.

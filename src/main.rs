@@ -51,6 +51,9 @@ struct Cli {
     /// Hide line numbers, for the ray.so partner themes that show them.
     #[arg(long)]
     no_line_numbers: bool,
+    /// Draw `=>`, `===` and the like as separate characters, even in fonts with ligatures.
+    #[arg(long)]
+    no_ligatures: bool,
     /// Highlight lines, e.g. 2,5-7.
     #[arg(long, value_parser = render::parse_ranges)]
     highlight: Option<Ranges>,
@@ -144,6 +147,7 @@ fn run(cli: Cli) -> Result<(), String> {
         None
     };
     let background = !cli.no_bg && cfg.background.unwrap_or(true);
+    let ligatures = !cli.no_ligatures && cfg.ligatures.unwrap_or(true);
     let line_numbers = if cli.line_numbers {
         Some(true)
     } else if cli.no_line_numbers {
@@ -165,6 +169,7 @@ fn run(cli: Cli) -> Result<(), String> {
             highlight,
             font: font.map(String::as_str),
             scale,
+            ligatures,
         })?;
         std::fs::write(path, png).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
         println!("{}", path.display());

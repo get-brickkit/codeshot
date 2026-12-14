@@ -36,6 +36,7 @@ export const charge = billing.action({
 | `--dark`, `--light` | color mode, when the theme has both | theme's own |
 | `-p`, `--padding` | `16`, `32`, `64`, `128` | `64` |
 | `--no-bg` | transparent background | off |
+| `--no-ligatures` | draw `=>`, `===` and the like as separate characters; only Fira Code, JetBrains Mono and Commit Mono have ligatures | ligatures on |
 | `-n`, `--line-numbers`, `--no-line-numbers` | show or hide; some partner themes show them by default | theme's own |
 | `--highlight` | `2,5-7` | none |
 | `--font` | `plaq --fonts` lists 9 | theme's own, else JetBrains Mono |
@@ -69,7 +70,7 @@ Every look is data: `rayso` is the default window of the ray.so themes, and each
 
 ## Config file
 
-plaq reads the first of `./plaq.json`, `$XDG_CONFIG_HOME/plaq/config.json` and `~/.config/plaq/config.json`. Its fields are the flags: `theme` (an id, or a theme file path that starts from the config file's folder), `dark`, `light`, `padding`, `font`, `line_numbers`, `scale` and `background` (`false` is `--no-bg`). A flag on the command line overrides the file.
+plaq reads the first of `./plaq.json`, `$XDG_CONFIG_HOME/plaq/config.json` and `~/.config/plaq/config.json`. Its fields are the flags: `theme` (an id, or a theme file path that starts from the config file's folder), `dark`, `light`, `padding`, `font`, `line_numbers`, `ligatures` (`false` is `--no-ligatures`), `scale` and `background` (`false` is `--no-bg`). A flag on the command line overrides the file.
 
 ```json
 { "theme": "themes/mine.json", "padding": 32, "line_numbers": true }
