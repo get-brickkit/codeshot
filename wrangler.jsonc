@@ -1,0 +1,11 @@
+// plaq.brickkit.dev: the Astro site in web/, served as static files by Cloudflare Workers.
+// Build in Cloudflare (Workers Builds): `cd web && bun install && bun run build`, then `npx wrangler deploy`.
+{
+	"name": "plaq",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./web/dist",
+		"not_found_handling": "404-page",
+		"html_handling": "drop-trailing-slash"
+	}
+}
