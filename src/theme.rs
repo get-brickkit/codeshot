@@ -104,6 +104,9 @@ pub fn load(spec: &str, dir: &Path) -> Result<&'static Theme, String> {
     };
     crate::looks::merge(&mut theme, user);
     let mut theme: Theme = serde_json::from_value(theme).map_err(|e| format!("{shown}: {e}"))?;
+    if theme.syntax.dark.is_none() && theme.syntax.light.is_none() {
+        return Err(format!("{shown}: \"syntax\" needs colors for \"dark\" or \"light\""));
+    }
     for c in [&theme.background.from, &theme.background.to].into_iter().chain(theme.syntax.dark.iter().chain(&theme.syntax.light).flat_map(|m| m.values())) {
         color::parse(c).ok_or_else(|| format!("{shown}: bad color \"{c}\""))?;
     }
@@ -222,6 +225,10 @@ mod tests {
         let dir = write("t-color.json", r#"{ "extends": "candy", "background": { "from": "blue-ish" } }"#);
         assert!(load("t-color.json", &dir).unwrap_err().contains("blue-ish"));
         assert!(load("missing.json", &dir).unwrap_err().contains("missing.json"));
+        let dir = write("t-nomode.json", r##"{ "background": { "from": "#000", "to": "#111" }, "syntax": {} }"##);
+        assert!(load("t-nomode.json", &dir).unwrap_err().contains("t-nomode.json"), "no panic for a theme without a mode");
+        let dir = write("t-nulled.json", r#"{ "extends": "stripe", "syntax": { "dark": null } }"#);
+        assert!(load("t-nulled.json", &dir).unwrap_err().contains("t-nulled.json"));
     }
 
     #[test]
