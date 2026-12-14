@@ -15,6 +15,8 @@ import { themeIcon } from "./logos";
 export interface EditorHost {
   /** The key of the theme the page shows now. */
   key(): string;
+  /** Whether the page is in dark mode. */
+  dark(): boolean;
   /** Show the theme with this key, and draw it. */
   use(key: string): void;
   /** Draw again, with the draft as it is. */
@@ -83,7 +85,8 @@ export function openEditor(key: string | null, base: string) {
   isNew = !entry;
   uid = entry?.uid ?? newUid();
   draft = entry ? clone(entry.file) : (builtin && copyOf(builtin.id)) || { name: nextName(), extends: BASES.some((t) => t.id === base) ? base : "vercel" };
-  mode = isDark(resolveFile(uid, draft)) ? "dark" : "light";
+  startMode();
+  flat = isFlat();
   $("ed-title").textContent = entry ? "Edit theme" : builtin ? `Edit ${builtin.name}` : "New theme";
   $("ed-delete").hidden = $("ed-dup").hidden = isNew;
   render();
@@ -92,6 +95,9 @@ export function openEditor(key: string | null, base: string) {
   host.use(`custom:${uid}`);
   drawer.open = true;
 }
+
+/** The editor's Dark and Light tab starts on the mode the page shows, as far as the theme has it. */
+const startMode = () => (mode = isDark(resolveFile(uid, draft), host.dark()) ? "dark" : "light");
 
 const nextName = () => {
   let n = 1;
@@ -131,6 +137,7 @@ function del() {
 /** Back to the built-in the theme starts from: every override goes, the name stays. */
 function reset() {
   draft = { name: draft.name, extends: draft.extends };
+  flat = isFlat();
   render();
   preview();
   host.toast("Back to the original colors, window and font");
@@ -163,6 +170,8 @@ async function importFile(e: Event) {
     uid = newUid();
     isNew = true;
     draft = f;
+    startMode();
+    flat = isFlat();
     $("ed-title").textContent = "Imported theme";
     $("ed-delete").hidden = $("ed-dup").hidden = true;
     render();
@@ -205,10 +214,16 @@ function setSyntax(m: "dark" | "light", key: string, value: string) {
 function setBackground(part: "from" | "to", value: string) {
   const eff = resolveFile(uid, draft);
   draft.background = { ...eff.background, ...draft.background, [part]: value };
-  if (solid()) draft.background.to = draft.background.from;
+  if (flat && part === "to") ($("ed-solid") as HTMLInputElement).checked = flat = false; // a To of its own means a gradient
+  if (flat) draft.background.to = draft.background.from;
   preview();
 }
-const solid = () => !!draft.background && draft.background.from === draft.background.to;
+/** The Solid box is its own state: from and to can be equal while the user means a gradient, and the reverse. */
+let flat = false;
+const isFlat = () => {
+  const b = resolveFile(uid, draft).background;
+  return b.from === b.to;
+};
 
 function render() {
   const eff = resolveFile(uid, draft);
@@ -218,7 +233,7 @@ function render() {
 <div class="ed-row"><span class="cf-label">Start from</span><span id="ed-base"></span></div>
 <div class="ed-row"><span class="cf-label">Window</span><span id="ed-look"></span></div>
 <div class="ed-row"><span class="cf-label">Font</span><span id="ed-font"></span></div>
-<div class="ed-group"><span class="ed-h">Background</span><label class="check"><input id="ed-solid" type="checkbox" ${solid() ? "checked" : ""} /> Solid</label></div>
+<div class="ed-group"><span class="ed-h">Background</span><label class="check"><input id="ed-solid" type="checkbox" ${flat ? "checked" : ""} /> Solid</label></div>
 <div id="ed-bg" class="ed-colors"></div>
 <div class="ed-group"><span class="ed-h">Syntax</span><div class="seg" id="ed-mode" role="group" aria-label="Mode"><button type="button" value="dark" aria-pressed="${mode === "dark"}">Dark</button><button type="button" value="light" aria-pressed="${mode === "light"}">Light</button></div></div>
 <div id="ed-syntax" class="ed-colors"></div>`;
@@ -231,6 +246,7 @@ function render() {
     if (v === draft.extends) return;
     // A new base brings its own colors: the overrides are dropped, the window and font kept.
     draft = { name: draft.name, extends: v, ...(draft.look ? { look: draft.look } : {}), ...(draft.font ? { font: draft.font } : {}) };
+    flat = isFlat();
     render();
     preview();
   }).value = draft.extends;
@@ -252,11 +268,12 @@ function render() {
   }).value = draft.font ?? "";
   const bg = $("ed-bg");
   bg.append(
-    colorField("From", hex(eff.background.from), (v) => (setBackground("from", v), solid() || void 0)),
+    colorField("From", hex(eff.background.from), (v) => setBackground("from", v)),
     colorField("To", hex(eff.background.to), (v) => setBackground("to", v)),
   );
   ($("ed-solid") as HTMLInputElement).onchange = (e) => {
-    if ((e.target as HTMLInputElement).checked) {
+    flat = (e.target as HTMLInputElement).checked;
+    if (flat) {
       draft.background = { ...eff.background, ...draft.background, to: (draft.background?.from ?? eff.background.from) };
       preview();
     }

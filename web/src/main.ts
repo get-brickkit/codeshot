@@ -230,6 +230,7 @@ function sync() {
   if (!findTheme(state.theme)) state.theme = "brick";
   const dark = isDark(theme(), state.dark);
   select.theme.value = state.theme;
+  el.edit.hidden = theme().frame === "brick"; // Brick has no editable copy: use "New theme"
   for (const b of el.mode.children as HTMLCollectionOf<HTMLButtonElement>) b.setAttribute("aria-pressed", String((b.value === "dark") === dark));
   (el.mode.children[0] as HTMLButtonElement).disabled = (el.mode.children[1] as HTMLButtonElement).disabled = modes(theme()) < 2;
   for (const b of el.padding.children as HTMLCollectionOf<HTMLButtonElement>) b.setAttribute("aria-pressed", String(+b.value === state.padding));
@@ -301,6 +302,7 @@ const rebuildThemes = () => renderThemes();
 el.edit.onclick = () => openEditor(state.theme, theme().id);
 initEditor({
   key: () => state.theme,
+  dark: () => isDark(theme(), state.dark),
   use: (key) => ((state.theme = key), change()),
   redraw: () => change(),
   changed: () => (rebuildThemes(), sync()),

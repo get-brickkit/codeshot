@@ -207,6 +207,7 @@ kbd { font: 400 12px/1 var(--mono); border: 1px solid var(--border); border-radi
 .w-sel { display: inline-flex; }
 .w-sel .select-trigger { width: 150px; }
 #inspector #mask, #inspector #alt, #inspector #all { width: 100%; }
+#edit-theme[hidden] { display: none; }
 #edit-theme { flex: none; width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .theme-row { justify-content: flex-start; gap: 8px; }
 .theme-row .w-sel { flex: 1; min-width: 0; }
