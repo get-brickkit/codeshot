@@ -3,7 +3,7 @@ import { detectLanguage, tidy } from "./plaq/detect";
 import { ditherCells, paintDither } from "./plaq/dither";
 import { family, FONTS, loadFonts, findFont } from "./plaq/fonts";
 import { LANGS, tokenize } from "./plaq/highlight";
-import { lookId } from "./plaq/looks";
+import { prepareLook } from "./plaq/looks";
 import { hasSecrets, maskSecrets } from "./plaq/mask";
 import { toPng, SCALE } from "./plaq/raster";
 import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } from "./plaq/render";
@@ -19,7 +19,7 @@ interface State {
   size: SizePreset;
   lang: string; // "auto" or a language id
   font: string; // "theme" or a font id
-  lines: boolean;
+  lines: boolean | null; // null: the theme's own
   title: string;
   mask: boolean;
 }
@@ -40,7 +40,7 @@ const SAMPLE = `export const ship = orders.action({
 });`;
 
 const KEY = "plaq:v1";
-const DEFAULTS: State = { code: SAMPLE, theme: "brick", dark: true, padding: 64, size: "auto", lang: "auto", font: "theme", lines: false, title: "", mask: true };
+const DEFAULTS: State = { code: SAMPLE, theme: "brick", dark: true, padding: 64, size: "auto", lang: "auto", font: "theme", lines: null, title: "", mask: true };
 const state: State = (() => {
   try {
     return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
@@ -70,10 +70,11 @@ async function options(trim: boolean, s = state, lang = language()): Promise<Opt
   let code = trim ? s.code.trimEnd() : s.code;
   if (s.mask) code = maskSecrets(code);
   const font = s.font === "theme" ? undefined : s.font;
-  await loadFonts(findFont(font ?? t.font));
+  const extra = await prepareLook(t);
+  await Promise.all([findFont(font ?? t.font), ...extra].map(loadFonts));
   return {
     code, tokens: await tokenize(code, lang, t, dark), language: LANGS[lang]?.name ?? lang, theme: t, dark: s.dark, title: s.title || undefined,
-    padding: s.padding, background: true, lineNumbers: s.lines, font, size: s.size,
+    padding: s.padding, background: true, lineNumbers: s.lines ?? undefined, font, size: s.size,
   };
 }
 
@@ -140,14 +141,13 @@ new ResizeObserver(fit).observe(el.stage);
 
 // ---- controls -----------------------------------------------------------------------------
 
-const supported = THEMES.filter((t) => lookId(t));
 const items = (ts: Theme[]) => ts.map((t) => ({ value: t.id, label: t.name }));
 const title = (f: string) => f.split("-").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
 const select = {
   theme: mountSelect($("theme"), "Theme", [
-    { label: "Brick", items: items(supported.filter((t) => t.frame === "brick")) },
-    { label: "Partners", items: items(supported.filter((t) => t.partner)) },
-    { label: "ray.so", items: items(supported.filter((t) => t.frame !== "brick" && !t.partner)) },
+    { label: "Brick", items: items(THEMES.filter((t) => t.frame === "brick")) },
+    { label: "Partners", items: items(THEMES.filter((t) => t.partner)) },
+    { label: "ray.so", items: items(THEMES.filter((t) => t.frame !== "brick" && !t.partner)) },
   ].filter((g) => g.items.length), (v) => ((state.theme = v), change())),
   size: mountSelect($("size"), "Size", [{ items: [{ value: "auto", label: "Auto" }, { value: "x", label: "X post (16:9)" }, { value: "square", label: "Square" }] }],
     (v) => ((state.size = v as SizePreset), change())),
@@ -160,7 +160,7 @@ for (const p of PADDINGS) el.padding.append(Object.assign(document.createElement
 
 function sync() {
   const t = theme();
-  if (!supported.includes(t)) state.theme = "brick";
+  if (!THEMES.includes(t)) state.theme = "brick";
   select.theme.value = state.theme;
   const dark = isDark(theme(), state.dark);
   el.mode.textContent = dark ? "Dark" : "Light";
@@ -170,7 +170,7 @@ function sync() {
   select.size.value = state.size;
   select.lang.value = state.lang;
   select.font.value = state.font;
-  el.lines.checked = state.lines;
+  el.lines.checked = state.lines ?? !!theme().lineNumbers;
   el.title.value = state.title;
   const secrets = hasSecrets(state.code);
   el.mask.hidden = !secrets;

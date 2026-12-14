@@ -1,7 +1,7 @@
 // Port of src/render.rs svg(): lays out a ray.so-style window as SVG. Sizes follow ray.so's CSS.
 // Text is drawn as <text> on the monospace grid (one cell per character, no ligatures, no kerning).
 import { fill, parseColor, stop, stroke, type Rgba } from "./color";
-import { family, findFont, fontMetrics, interMetrics, interWidth, type FontId } from "./fonts";
+import { family, findFont, FONTS, fontMetrics, interMetrics, interWidth, type FontId } from "./fonts";
 import { draw, lookFor, type Look } from "./looks";
 import { foreground, isDark, themeColor, type Theme } from "./theme";
 import type { Geom } from "./expr";
@@ -132,7 +132,7 @@ export function renderSvg(o: Options): Rendered {
     else if (look.background === "gradient") s += `<rect width="${n(w)}" height="${n(h)}" fill="url(#bg)"/>`;
     else if (typeof look.background === "object") s += `<rect width="${n(w)}" height="${n(h)}" ${fill(look.background.solid)}/>`;
   }
-  s += draw(look.under, geom);
+  s += draw(look.under, geom, "pu");
   if (shadows && st.shadows.length) {
     // A box-shadow is not drawn under its box, so the shadows are masked to outside the window.
     s += `<defs><mask id="outside" maskUnits="userSpaceOnUse" x="0" y="0" width="${n(w)}" height="${n(h)}"><rect width="${n(w)}" height="${n(h)}" fill="white"/><rect x="${n(wx)}" y="${n(wy)}" width="${n(winW)}" height="${n(winH)}" rx="${r}" fill="black"/></mask>`;
@@ -204,7 +204,7 @@ export function renderSvg(o: Options): Rendered {
     if (dim) s += "</g>";
   }
   s += "</g>";
-  s += draw(look.over, geom);
+  s += draw(look.over, geom, "po");
 
   if (o.background && theme.watermark && p >= 32) {
     // The mark sits on the background: the Brick theme's follows its mode, the others' are fixed.
@@ -220,6 +220,8 @@ export function renderSvg(o: Options): Rendered {
     s += `<text x="${n(tx)}" y="${n(center + interMetrics(tsize).cap / 2)}" ${inter} font-size="${tsize}" ${fill(mark)}>brickkit.dev</text>`;
   }
   s += "</svg>";
+  // Fonts a look's text shapes draw with are named in the SVG.
+  for (const f of FONTS) if (s.includes(family(f))) used.add(f);
 
   const accent = themeColor(theme, dark, "--brick-dither") ?? themeColor(theme, dark, "--brick-accent") ?? fg;
   return {

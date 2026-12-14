@@ -12,7 +12,7 @@ export type Expr =
   | { k: "var"; name: keyof Geom }
   | { k: "neg"; e: Expr }
   | { k: "bin"; op: Op; a: Expr; b: Expr }
-  | { k: "call"; max: boolean; args: Expr[] };
+  | { k: "call"; f: "max" | "min" | "sqrt"; args: Expr[] };
 
 const flag = (b: boolean) => (b ? 1 : 0);
 
@@ -23,7 +23,7 @@ export function evaluate(e: Expr, g: Geom): number {
     case "neg": return -evaluate(e.e, g);
     case "call": {
       const v = e.args.map((a) => evaluate(a, g));
-      return e.max ? Math.max(...v) : Math.min(...v);
+      return e.f === "max" ? Math.max(...v) : e.f === "min" ? Math.min(...v) : Math.sqrt(v[0] ?? 0);
     }
     case "bin": {
       const a = evaluate(e.a, g);
@@ -102,11 +102,11 @@ export function parse(src: string): Expr {
       i += id[0].length;
       const name = id[0];
       if (eat("(")) {
-        if (name !== "max" && name !== "min") throw new Error(`unknown function "${name}"`);
+        if (name !== "max" && name !== "min" && name !== "sqrt") throw new Error(`unknown function "${name}"`);
         const args = [or()];
         while (eat(",")) args.push(or());
         if (!eat(")")) throw new Error(`missing ")" at ${i}`);
-        return { k: "call", max: name === "max", args };
+        return { k: "call", f: name, args };
       }
       if (!(VARS as readonly string[]).includes(name)) throw new Error(`unknown variable "${name}"`);
       return { k: "var", name: name as keyof Geom };
@@ -124,3 +124,22 @@ export function parse(src: string): Expr {
   if (i < src.length) throw new Error(`unexpected "${src.slice(i)}" at ${i}`);
   return e;
 }
+
+/** A number as Rust prints an f32: short, no exponent. */
+export const fmt = (v: number) => String(+v.toFixed(5));
+
+/** Text with `{expression}` holes, such as "M{wx} {wy + 40}V0". Even entries are text, odd ones expressions. */
+export type Template = (string | Expr)[];
+export function parseTemplate(src: string): Template {
+  const out: Template = [];
+  let rest = src;
+  for (let i = rest.indexOf("{"); i >= 0; i = rest.indexOf("{")) {
+    const j = rest.indexOf("}", i);
+    if (j < 0) throw new Error(`template "${src}": missing "}"`);
+    out.push(rest.slice(0, i), toExpr(rest.slice(i + 1, j)));
+    rest = rest.slice(j + 1);
+  }
+  out.push(rest);
+  return out;
+}
+export const evalTemplate = (t: Template, g: Geom) => t.map((p) => (typeof p === "string" ? p : fmt(evaluate(p, g)))).join("");
