@@ -4,7 +4,7 @@ const RULES: [string, RegExp][] = [
   ["diff", /^(diff --git|@@ .* @@|--- a\/|\+\+\+ b\/)/m],
   ["html", /^\s*(<!doctype html|<html|<div|<span|<p[ >]|<section|<head|<body|<main|<script|<template)/i],
   ["dockerfile", /^\s*FROM\s+\S+[\s\S]*\n\s*(RUN|COPY|CMD|ENTRYPOINT|WORKDIR)\s/],
-  ["bash", /^(#!\/.*\b(ba|z)?sh\b|\s*(\$ |sudo |npm |npx |bun |yarn |pnpm |cargo |git |curl |brew |apt(-get)? |cd |mkdir |export |echo ))/m],
+  ["bash", /^(#!\/.*\b(ba|z)?sh\b|\s*(\$ |sudo |npm |npx |bun |yarn |pnpm |cargo |git |curl |brew |apt(-get)? |cd |mkdir |export [A-Z_]+=|echo ))/m],
   ["rust", /\b(fn \w+\s*[(<]|let mut |impl\b[\s\S]*\{|pub (fn|struct|enum)|use std::|println!\()/],
   ["go", /^(package \w+|func (\(\w+ \*?\w+\) )?\w+\(|import \(|\s*\w+ :?= .*\n.*:=)/m],
   ["python", /^(\s*def \w+\(.*\):|\s*class \w+(\(.*\))?:|from \w[\w.]* import |import \w+$|\s*elif .*:|\s*if __name__ ==)/m],

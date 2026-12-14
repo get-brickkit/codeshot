@@ -163,3 +163,24 @@ kbd { font: 400 12px/1 var(--mono); border: 1px solid var(--border); border-radi
 .select-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--ink); }
 .select-icon svg { display: block; width: 16px; height: 16px; }
 .swatch { display: block; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+
+/* Export: a split button and a UI SDK menu. */
+.split { display: inline-flex; }
+.split > button { border-radius: 4px 0 0 4px; }
+.split ui-menu, .split ui-menu-trigger { display: inline-flex; }
+button.caret { border-radius: 0 4px 4px 0; margin-left: -1px; padding: 0 6px; border-left-color: color-mix(in oklch, var(--accent-ink) 25%, var(--accent)); }
+ui-menu-content, ui-menu-sub-content {
+  min-width: 220px; padding: 4px; margin: 0; color: var(--ink); background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
+  font: 400 13px/1.2 var(--mono); transform-origin: var(--transform-origin); transition: opacity 120ms, scale 120ms;
+}
+ui-menu-content[data-starting-style], ui-menu-content[data-ending-style], ui-menu-sub-content[data-starting-style], ui-menu-sub-content[data-ending-style] { opacity: 0; scale: 0.96; }
+ui-menu-item, ui-menu-radio-item, ui-menu-sub-trigger { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 4px; cursor: default; user-select: none; outline: none; }
+ui-menu-sub-trigger svg { margin-left: auto; color: var(--muted); }
+ui-menu-item[data-highlighted], ui-menu-radio-item[data-highlighted], ui-menu-sub-trigger[data-highlighted], ui-menu-sub-trigger[data-open] { background: color-mix(in oklch, var(--ink) 9%, transparent); }
+ui-menu-separator { display: block; height: 1px; margin: 4px -4px; background: var(--border); }
+ui-menu-item-indicator { display: inline-block; width: 14px; color: var(--accent); visibility: hidden; }
+ui-menu-radio-item[data-checked] ui-menu-item-indicator, ui-menu-item-indicator[data-checked] { visibility: visible; }
+ui-menu-item > :is(kbd, [data-slot="kbd"], [data-slot="shortcut"]), ui-menu-item .keys { margin-left: auto; }
+.keys { display: inline-flex; gap: 3px; }
+.keys kbd { min-width: 20px; text-align: center; padding: 3px 5px; color: var(--muted); }

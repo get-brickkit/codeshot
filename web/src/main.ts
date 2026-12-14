@@ -5,7 +5,10 @@ import { family, FONTS, loadFonts, findFont } from "./plaq/fonts";
 import { LANGS, tokenize } from "./plaq/highlight";
 import { prepareLook } from "./plaq/looks";
 import { hasSecrets, maskSecrets } from "./plaq/mask";
-import { toPng, SCALE } from "./plaq/raster";
+import { toPng, toSvg, SCALE } from "./plaq/raster";
+import { canFormat, formatCode } from "./plaq/format";
+import { decodeState, encodeState } from "./share";
+import "@ui-sdk/web/menu";
 import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } from "./plaq/render";
 import { findTheme, isDark, modes, THEMES, type Theme } from "./plaq/theme";
 import { parseColor } from "./plaq/color";
@@ -73,7 +76,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const el = {
   mode: $<HTMLButtonElement>("mode"), padding: $("padding"), 
   lines: $<HTMLInputElement>("lines"), title: $<HTMLInputElement>("title"),
-  mask: $<HTMLButtonElement>("mask"), alt: $<HTMLButtonElement>("alt"), all: $<HTMLButtonElement>("all"), dl: $<HTMLButtonElement>("dl"), copy: $<HTMLButtonElement>("copy"),
+  mask: $<HTMLButtonElement>("mask"), alt: $("alt"), all: $("all"), format: $<HTMLButtonElement>("format"), export: $<HTMLButtonElement>("export"), menu: $("menu"), scale: $("scale"),
   stage: $("stage"), fit: $("fit"), sheet: $("sheet"), svg: $("svg"), dither: $<HTMLCanvasElement>("dither"), code: $<HTMLTextAreaElement>("code"),
   toast: $("toast"), kbd: $("kbd"), install: $("install"), field: $<HTMLCanvasElement>("field"),
 };
@@ -201,8 +204,11 @@ function sync() {
   el.mask.hidden = !secrets;
   el.mask.setAttribute("aria-pressed", String(state.mask));
   el.mask.textContent = state.mask ? "Secrets masked" : "Mask secrets";
-  el.all.hidden = blocks.length < 2;
+  if (blocks.length < 2) el.all.remove();
+  else if (!el.all.isConnected) el.alt.after(el.all);
   el.all.textContent = `Download ${blocks.length} images`;
+  if ((el.scale as unknown as { value: string }).value !== String(state.scale)) (el.scale as unknown as { value: string }).value = String(state.scale);
+  el.format.disabled = !canFormat(language());
   document.documentElement.dataset.lang = language();
 }
 function change() {
@@ -292,10 +298,11 @@ function save_(blob: Blob, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-async function download() {
+async function download(kind: "png" | "svg") {
   try {
-    save_(await toPng(await options(true), state.scale), `${stamp()}.png`);
-    toast("Downloaded");
+    const o = await options(true);
+    save_(kind === "png" ? await toPng(o, state.scale) : await toSvg(o, state.scale), `${stamp()}.${kind}`);
+    toast(`Saved ${kind.toUpperCase()}`);
   } catch (e) {
     toast(`Could not export: ${(e as Error).message}`);
   }
@@ -319,27 +326,64 @@ async function copyAlt() {
     toast(`Could not copy: ${(e as Error).message}`);
   }
 }
+async function copyUrl() {
+  try {
+    await navigator.clipboard.writeText(location.origin + location.pathname + (await encodeState(state)));
+    toast("URL copied");
+  } catch (e) {
+    toast(`Could not copy: ${(e as Error).message}`);
+  }
+}
+async function format() {
+  el.format.disabled = true;
+  el.format.textContent = "Formatting…";
+  try {
+    state.code = await formatCode(state.code, language());
+    blocks = [];
+    change();
+    toast("Formatted");
+  } catch (e) {
+    toast(`Cannot format: ${(e as Error).message.split("\n")[0]}`);
+  } finally {
+    el.format.textContent = "Format code";
+    sync();
+  }
+}
 
-el.copy.onclick = copyImage;
-el.dl.onclick = download;
-el.all.onclick = downloadAll;
-el.alt.onclick = copyAlt;
+const ACTIONS: Record<string, () => unknown> = { png: () => download("png"), svg: () => download("svg"), copy: copyImage, url: copyUrl, alt: copyAlt, all: downloadAll };
+el.export.onclick = copyImage;
+el.format.onclick = format;
+el.menu.addEventListener("action", (e) => void ACTIONS[(e as CustomEvent<{ value: string }>).detail.value]?.());
+el.scale.addEventListener("valuechange", (e) => {
+  const v = Number((e as CustomEvent<{ value: string }>).detail.value);
+  if (v !== state.scale) ((state.scale = v), save());
+});
 el.install.onclick = () => navigator.clipboard.writeText("cargo install --git https://github.com/get-brickkit/plaq").then(() => toast("Install line copied"));
 
+// ⌘ on a Mac, Ctrl elsewhere. Typing in a field keeps its own keys, except save.
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+for (const item of el.menu.querySelectorAll("ui-menu-item[shortcut]")) {
+  const keys = item.getAttribute("shortcut")!.split("+").map((k) => (k === "mod" ? (mac ? "⌘" : "Ctrl") : k === "shift" ? (mac ? "⇧" : "Shift") : k.toUpperCase()));
+  item.removeAttribute("shortcut");
+  item.setAttribute("aria-keyshortcuts", keys.join("+"));
+  item.insertAdjacentHTML("beforeend", `<span class="keys" aria-hidden="true">${keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span>`);
+}
 el.kbd.textContent = mac ? "⌘ C" : "Ctrl C";
 document.addEventListener("keydown", (e) => {
   if (!(mac ? e.metaKey : e.ctrlKey) || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === "c" && !e.shiftKey) {
-    const a = document.activeElement;
-    const inField = a instanceof HTMLTextAreaElement || a instanceof HTMLInputElement ? a.selectionStart !== a.selectionEnd : false;
-    if (inField || window.getSelection()?.toString()) return;
+  const a = document.activeElement;
+  const typing = a instanceof HTMLTextAreaElement || (a instanceof HTMLInputElement && a.type === "text");
+  if (k === "s") {
+    e.preventDefault();
+    void download(e.shiftKey ? "svg" : "png");
+  } else if (k === "c" && !typing) {
+    if (!e.shiftKey && window.getSelection()?.toString()) return;
+    e.preventDefault();
+    void (e.shiftKey ? copyUrl() : copyImage());
+  } else if (k === "c" && !e.shiftKey && typing && a.selectionStart === a.selectionEnd) {
     e.preventDefault();
     void copyImage();
-  } else if (k === "s") {
-    e.preventDefault();
-    void download();
   }
 });
 
@@ -359,6 +403,18 @@ function paintField() {
 }
 new ResizeObserver(paintField).observe(el.field.parentElement!);
 
-sync();
-void render();
+/** A shared URL wins over what is stored; the hash is cleared so a later reload keeps the user's edits. */
+async function fromHash() {
+  const shared = await decodeState(location.hash);
+  if (shared === null) return;
+  Object.assign(state, sanitize(shared as Partial<State>));
+  history.replaceState(null, "", location.pathname + location.search);
+  blocks = [];
+  change();
+}
+window.addEventListener("hashchange", () => void fromHash());
+void fromHash().finally(() => {
+  sync();
+  void render();
+});
 document.fonts.ready.then(fit);

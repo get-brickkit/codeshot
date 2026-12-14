@@ -5,6 +5,21 @@ import { renderSvg, type Options } from "./render";
 
 export const SCALE = 2;
 
+/** The image as a standalone SVG, fonts inline. A dithered background goes in as a PNG under the fades. */
+export async function toSvg(o: Options, scale = SCALE): Promise<Blob> {
+  const css = (await Promise.all(renderSvg(o).fonts.map(embeddedFontCss))).join("");
+  const { svg, w, h, dither } = renderSvg({ ...o, fontCss: css });
+  let out = svg;
+  if (dither) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(w * scale);
+    canvas.height = Math.ceil(h * scale);
+    paintDither(canvas, dither, scale);
+    out = svg.replace("<rect width=", `<image width="${w}" height="${h}" preserveAspectRatio="none" href="${canvas.toDataURL("image/png")}"/><rect width=`);
+  }
+  return new Blob([out], { type: "image/svg+xml" });
+}
+
 export async function toPng(o: Options, scale = SCALE): Promise<Blob> {
   const first = renderSvg(o);
   // Fonts are inlined: an SVG drawn as an image cannot see the page's @font-face rules.

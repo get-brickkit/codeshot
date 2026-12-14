@@ -30,10 +30,33 @@
         <input id="title" type="text" placeholder="Title" aria-label="Window title" maxlength="60" spellcheck="false" />
         <span class="grow"></span>
         <button id="mask" type="button" hidden aria-pressed="false">Mask secrets</button>
-        <button id="alt" type="button">Copy alt text</button>
-        <button id="all" type="button" hidden></button>
-        <button id="dl" type="button">Download</button>
-        <button id="copy" type="button" class="primary">Copy image</button>
+        <button id="format" type="button" title="Format the code with Prettier">Format code</button>
+        <span class="split">
+          <button id="export" type="button" class="primary">Export image</button>
+          <ui-menu id="menu">
+            <ui-menu-trigger><button type="button" class="primary caret" aria-label="More export options"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></ui-menu-trigger>
+            <ui-menu-content align="end">
+              <ui-menu-item value="png" shortcut="mod+s">Save PNG</ui-menu-item>
+              <ui-menu-item value="svg" shortcut="mod+shift+s">Save SVG</ui-menu-item>
+              <ui-menu-item value="copy" shortcut="mod+c">Copy image</ui-menu-item>
+              <ui-menu-item value="url" shortcut="mod+shift+c">Copy URL</ui-menu-item>
+              <ui-menu-separator></ui-menu-separator>
+              <ui-menu-sub>
+                <ui-menu-sub-trigger>Size <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></ui-menu-sub-trigger>
+                <ui-menu-sub-content>
+                  <ui-menu-radio-group id="scale" default-value="2">
+                    <ui-menu-radio-item value="1"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>1x</ui-menu-radio-item>
+                    <ui-menu-radio-item value="2"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>2x</ui-menu-radio-item>
+                    <ui-menu-radio-item value="4"><ui-menu-item-indicator>&#10003;</ui-menu-item-indicator>4x</ui-menu-radio-item>
+                  </ui-menu-radio-group>
+                </ui-menu-sub-content>
+              </ui-menu-sub>
+              <ui-menu-separator></ui-menu-separator>
+              <ui-menu-item id="alt" value="alt">Copy alt text</ui-menu-item>
+              <ui-menu-item id="all" value="all"></ui-menu-item>
+            </ui-menu-content>
+          </ui-menu>
+        </span>
       </div>
 
       <div id="stage" aria-live="polite">
