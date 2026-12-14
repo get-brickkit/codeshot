@@ -10,7 +10,7 @@ export const PADDINGS = [16, 32, 64, 128] as const;
 export type SizePreset = "auto" | "x" | "square";
 const LETTER_SPACING = 0.1;
 /** The Brick knot, from www/public/brand/logo.svg (viewBox 0 0 1254 1254). */
-const LOGO = [
+export const LOGO = [
   "M870 412 L869 697 L739 771 L916 877 L1071 788 L1070 527 Z",
   "M626 150 L183 403 L183 722 L372 846 L372 514 L626 371 L627 505 L410 629 L410 842 L783 1073 L920 995 L919 902 L470 633 L630 540 L830 658 L830 266 Z",
 ];

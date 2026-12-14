@@ -10,6 +10,7 @@ import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } fro
 import { findTheme, isDark, modes, THEMES, type Theme } from "./plaq/theme";
 import { parseColor } from "./plaq/color";
 import { mountSelect } from "./select";
+import { themeIcon } from "./logos";
 
 interface State {
   code: string;
@@ -141,7 +142,7 @@ new ResizeObserver(fit).observe(el.stage);
 
 // ---- controls -----------------------------------------------------------------------------
 
-const items = (ts: Theme[]) => ts.map((t) => ({ value: t.id, label: t.name }));
+const items = (ts: Theme[]) => ts.map((t) => ({ value: t.id, label: t.name, icon: themeIcon(t) }));
 const title = (f: string) => f.split("-").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
 const select = {
   theme: mountSelect($("theme"), "Theme", [
