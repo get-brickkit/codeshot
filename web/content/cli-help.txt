@@ -17,6 +17,7 @@ Options:
       --no-bg                  Transparent background
   -n, --line-numbers           Show line numbers
       --no-line-numbers        Hide line numbers, for the ray.so partner themes that show them
+      --no-ligatures           Draw `=>`, `===` and the like as separate characters, even in fonts with ligatures
       --highlight <HIGHLIGHT>  Highlight lines, e.g. 2,5-7
       --font <FONT>            Font id, see --fonts [default: the theme's, else jetbrains-mono]
       --scale <SCALE>          Pixel ratio, up to 4 [default: 2]

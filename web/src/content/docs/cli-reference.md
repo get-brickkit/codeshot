@@ -61,3 +61,4 @@ plaq reads the first of these files that exists.
 | `line_numbers` | `--line-numbers` |
 | `scale` | `--scale` |
 | `background` | `--no-bg`. The value `false` turns the background off |
+| `ligatures` | `--no-ligatures`. The value `false` turns ligatures off |

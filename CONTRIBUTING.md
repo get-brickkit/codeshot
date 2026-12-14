@@ -16,7 +16,7 @@ The repo has these folders.
 | `assets/` | Images and patterns that looks draw, in `assets/rayso/`, and the README examples |
 | `fonts/` | The font files that both renderers use |
 | `tests/` | The CLI tests |
-| `web/` | The website, built with Vite and TypeScript. `web/src/plaq/` is the port of the renderer |
+| `web/` | The website, built with Astro and TypeScript. `web/src/plaq/` is the port of the renderer |
 
 ## Run the CLI
 

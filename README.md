@@ -87,7 +87,7 @@ plaq reads the first of `./plaq.json`, `$XDG_CONFIG_HOME/plaq/config.json` and `
 
 ## How it works
 
-[syntect](https://github.com/trishume/syntect) tokenizes the code with TextMate grammars. Each theme becomes a syntect theme through ray.so's own scope-to-color rules (`data/rayso-scopes.json`), so a keyword gets the color ray.so gives keywords. The window is laid out as SVG, with ray.so's sizes and a look read from `looks/*.json`, and [resvg](https://github.com/linebender/resvg) turns it into a PNG. Text is drawn as glyph outlines read with `skrifa`, one per character on the monospace grid, so `===` stays three glyphs as ray.so shows it.
+[syntect](https://github.com/trishume/syntect) tokenizes the code with TextMate grammars. Each theme becomes a syntect theme through ray.so's own scope-to-color rules (`data/rayso-scopes.json`), so a keyword gets the color ray.so gives keywords. The window is laid out as SVG, with ray.so's sizes and a look read from `looks/*.json`, and [resvg](https://github.com/linebender/resvg) turns it into a PNG. Text is drawn as glyph outlines read with `skrifa`, one glyph per cell on the monospace grid. Lines are shaped with `calt` and `liga`, so `=>` and `===` join in fonts that have ligatures; `--no-ligatures` keeps one glyph per character, as ray.so shows it.
 
 ## Develop
 
