@@ -2,7 +2,9 @@
 //! gradient with faint grid lines running out from the shell's edges.
 
 use super::{Background, Decor, Geom, Look, hex};
+use super::cloudflare::language;
 use crate::color::Rgba;
+use crate::fonts::INTER;
 use crate::theme::Theme;
 use std::fmt::Write;
 
@@ -18,6 +20,8 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     st.dot_step = 12.0 + 8.0;
     // .badge starts after the 60px controls column and the 8px gap.
     st.title_x = Some(4.0 + 16.0 + 60.0 + 8.0);
+    st.title_size = 16.0;
+    st.title_spacing = 0.0;
     st.pad_top = 16.0;
     st.pad_x = 4.0 + 16.0;
     st.pad_bottom = 4.0 + 16.0;
@@ -36,6 +40,7 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
         // --shell-shadow
         st.rings = vec![(0.5, 1.0, Rgba::hex(124, 92, 224, 0.1))];
         st.shadows = vec![(12.0, 30.0, 0.0, Rgba::hex(46, 52, 89, 0.1))];
+        st.shadows_without_background = true;
     }
     look.background = Background::Custom;
     look.decorate = Some(decorate);
@@ -103,5 +108,7 @@ fn decorate(g: &Geom) -> Decor {
         g.wx, g.wy, g.win_w, g.win_h, shell.fill(), top.stop(), rest.stop(), rest.stop(), base.fill(),
         x - 0.5, y - 0.5, w + 1.0, h + 1.0, ring.stroke()
     );
-    Decor { under, over: String::new() }
+    // .runtime: 12px, right-aligned in the toolbar's last column, 20px plus the shell's 4px in from the edge.
+    let over = language(g, &INTER, 12.0, 24.0, 20.0, hex(if g.dark { "#727272" } else { "#7a8092" }));
+    Decor { under, over }
 }

@@ -2,6 +2,7 @@
 
 use super::{Background, Decor, Geom, Look, hex};
 use crate::color::Rgba;
+use crate::fonts::{self, Face};
 use crate::theme::Theme;
 use std::fmt::Write;
 
@@ -14,6 +15,8 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     s.bar_rule = Some(hex(if dark { "#262626" } else { "#e5e5e5" }));
     s.dot_r = 0.0;
     s.title_mono = true;
+    s.title_size = 14.0;
+    s.title_spacing = 0.0;
     s.title_color = hex(if dark { "#ededed" } else { "oklch(14.5% 0 0)" });
     s.title_x = Some(16.0);
     s.pad_bottom = 16.0;
@@ -32,7 +35,8 @@ fn decorate(g: &Geom) -> Decor {
         r#"<rect x="{0}" y="{1}" width="{2}" height="{3}" fill="{body}"/><rect x="{0}" y="{1}" width="{2}" height="40" fill="{bar}"/>"#,
         g.wx, g.wy, g.win_w, g.win_h
     );
-    let mut over = String::new();
+    let plex = fonts::find("ibm-plex-mono").unwrap().face(false);
+    let mut over = language(g, &plex, 14.0, 16.0, 20.0, hex(if g.dark { "#737373" } else { "oklch(70.8% 0 0)" }));
     if g.background {
         // .gridlinesHorizontal/.gridlinesVertical: 1200px wide lines and lines 150px taller than the window each way.
         for y in [g.wy, g.wy + g.win_h - 1.0] {
@@ -43,4 +47,13 @@ fn decorate(g: &Geom) -> Decor {
         }
     }
     Decor { under, over }
+}
+
+/// The language name in a header's right corner, `inset` from the window's right edge and centered on `cy` below its top,
+/// as the titles are. Shared by the frames whose header ends in a `.language`.
+pub(super) fn language(g: &Geom, face: &Face, size: f32, inset: f32, cy: f32, color: Rgba) -> String {
+    let mut d = String::new();
+    let x = g.wx + g.win_w - inset - fonts::width(face, g.language, size, 0.0);
+    fonts::text(&mut d, face, g.language, x, g.wy + cy + fonts::metrics(face, size).cap_height / 2.0, size, 0.0);
+    format!(r#"<path d="{d}" {}/>"#, color.fill())
 }

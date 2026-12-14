@@ -4,6 +4,10 @@ use super::{Background, Decor, Geom, Look, hex, image};
 use crate::color::Rgba;
 use crate::theme::Theme;
 
+fn color(dark: bool) -> Rgba {
+    hex(if dark { "#5c9ec7" } else { "#1867d2" })
+}
+
 pub fn look(theme: &Theme, dark: bool) -> Look {
     let mut look = super::rayso(theme, dark);
     let s = &mut look.style;
@@ -11,8 +15,10 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     s.bar = 40.0;
     s.bar_cy = 20.0;
     s.dot_r = 0.0;
-    s.title_color = hex(if dark { "#5c9ec7" } else { "#1867d2" });
+    s.title_color = color(dark);
     s.title_x = Some(16.0);
+    s.title_spacing = 0.4;
+    s.shadows_without_background = true;
     s.pad_bottom = 17.0;
     // The header darkens the window fill, so decorate paints both.
     s.window = Rgba::hex(0, 0, 0, 0.0);
@@ -49,5 +55,11 @@ fn decorate(g: &Geom) -> Decor {
         y + 40.0,
         header.fill()
     ));
-    Decor { under, over: String::new() }
+    // .fileName:before: a 2px line, rounded on top, as wide as the title (the sizer's trailing space collapses).
+    let mut over = String::new();
+    if let Some(t) = &g.title {
+        let (x, w, b) = (t.x, t.w, g.wy + 40.0);
+        over = format!(r#"<path d="M{x} {b}A2 2 0 0 1 {} {}H{}A2 2 0 0 1 {} {b}Z" {}/>"#, x + 2.0, b - 2.0, x + w - 2.0, x + w, color(g.dark).fill());
+    }
+    Decor { under, over }
 }

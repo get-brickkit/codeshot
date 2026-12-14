@@ -14,7 +14,9 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     s.radius = 10.0;
     s.bar = 0.0;
     s.dot_r = 0.0;
-    s.title_x = Some(0.0);
+    s.show_title = false;
+    // .line:not(.highlighted-line) when a line is highlighted.
+    s.dim_others = Some(if dark { 0.35 } else { 0.4 });
     // Editor padding of 16px inside the window's 1px transparent border.
     s.pad_top = 17.0;
     s.pad_x = 17.0;

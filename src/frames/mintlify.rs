@@ -3,6 +3,7 @@
 use super::{Background, Decor, Geom, Look, hex, image};
 use crate::color::Rgba;
 use crate::theme::Theme;
+use std::fmt::Write;
 
 pub fn look(theme: &Theme, dark: bool) -> Look {
     let mut look = super::rayso(theme, dark);
@@ -16,6 +17,8 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     s.pad_bottom = 16.0;
     s.title_mono = false;
     s.title_x = Some(16.0);
+    s.title_spacing = 0.4;
+    s.shadows_without_background = true;
     s.rings.clear();
     s.bar_rule = Some(hex(if dark { "#141818" } else { "#dfdfdf" }));
     s.title_color = hex(if dark { "#55d799" } else { "#0d9373" });
@@ -59,5 +62,10 @@ fn chrome(g: &Geom) -> Decor {
         r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{body}"/><path d="M{x} {}V{}a{r} {r} 0 0 1 {r} -{r}H{}a{r} {r} 0 0 1 {r} {r}V{}Z" fill="{head}"/>"##,
         y + 40.0, y + r, x + w - r, y + 40.0
     );
-    Decor { under: s, over: String::new() }
+    // .fileName:before: a 1px line across the title and its 16px padding, as wide as the title and its padding (the sizer's trailing space collapses).
+    let mut over = String::new();
+    if let Some(t) = &g.title {
+        let _ = write!(over, r#"<rect x="{x}" y="{}" width="{}" height="1" fill="{}"/>"#, y + 39.0, t.w + 32.0, if g.dark { "#55d799" } else { "#0d9373" });
+    }
+    Decor { under: s, over }
 }

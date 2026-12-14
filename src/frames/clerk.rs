@@ -12,6 +12,7 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     st.radius = 8.0;
     st.bar = 0.0;
     st.dot_r = 0.0;
+    st.shadows_without_background = true;
     // .window padding 3px plus the editor's own, measured against ray.so.
     st.pad_x = 19.0;
     st.pad_top = 17.0;

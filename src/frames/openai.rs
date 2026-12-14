@@ -10,6 +10,9 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     s.radius = 8.0;
     s.bar = 0.0;
     s.dot_r = 0.0;
+    // .line:not(.highlighted-line) when a line is highlighted; its grayscale filter is not drawn.
+    s.dim_others = Some(0.5);
+    s.shadows_without_background = true;
     // A 0.5px border inside the 16px editor padding.
     s.pad_top = 16.5;
     s.pad_x = 16.5;

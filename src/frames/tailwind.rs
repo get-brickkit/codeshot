@@ -15,8 +15,8 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     s.dot_x = 1.0 + 12.0 + 5.0;
     s.dot_step = 10.0 + 9.0;
     // ray.so's header holds only the dots.
-    s.title_color = Rgba::hex(0, 0, 0, 0.0);
-    s.title_x = Some(0.0);
+    s.show_title = false;
+    s.shadows_without_background = true;
     s.pad_top = 16.0;
     s.pad_x = 17.0;
     s.pad_bottom = 17.0;

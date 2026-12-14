@@ -14,6 +14,8 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
     s.bar_cy = 21.0;
     s.dot_x = 24.0;
     s.title_mono = true;
+    s.title_size = 14.0;
+    s.title_spacing = 0.0;
     s.title_color = if dark { Rgba::hex(255, 255, 255, 0.6) } else { Rgba::hex(0, 0, 0, 0.6) };
     s.pad_x = 17.0;
     s.pad_bottom = 16.0;
