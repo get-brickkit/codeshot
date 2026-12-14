@@ -77,7 +77,7 @@ const el = {
   mode: $<HTMLButtonElement>("mode"), padding: $("padding"), 
   lines: $<HTMLInputElement>("lines"), title: $<HTMLInputElement>("title"),
   mask: $<HTMLButtonElement>("mask"), alt: $("alt"), all: $("all"), format: $<HTMLButtonElement>("format"), export: $<HTMLButtonElement>("export"), menu: $("menu"), scale: $("scale"),
-  stage: $("stage"), fit: $("fit"), sheet: $("sheet"), svg: $("svg"), dither: $<HTMLCanvasElement>("dither"), code: $<HTMLTextAreaElement>("code"),
+  stage: $("stage"), zin: $("zin"), zout: $("zout"), zfit: $("zfit"), sheet: $("sheet"), svg: $("svg"), dither: $<HTMLCanvasElement>("dither"), code: $<HTMLTextAreaElement>("code"),
   toast: $("toast"), kbd: $("kbd"), install: $("install"), field: $<HTMLCanvasElement>("field"),
 };
 
@@ -110,6 +110,7 @@ async function options(trim: boolean, s = state, lang = language()): Promise<Opt
 
 let current: Rendered | null = null;
 let gen = 0;
+let fitKey = "";
 let pending = false;
 const schedule = () => {
   if (pending) return;
@@ -155,17 +156,111 @@ async function render() {
   s.caretColor = `rgb(${c.color.r} ${c.color.g} ${c.color.b})`;
   s.setProperty("--sel", `rgb(${c.accent.r} ${c.accent.g} ${c.accent.b} / 0.35)`);
   if (el.code.value !== state.code) el.code.value = state.code;
-  fit();
+  const key = [state.theme, state.dark, state.size, state.padding].join();
+  if (autoFit || key !== fitKey) fit();
+  fitKey = key;
 }
 
+// ---- canvas: zoom, pan, fit ----------------------------------------------------------------
+
+const view = { k: 1, x: 0, y: 0 };
+let autoFit = true; // refit when the image or the canvas changes, until the user zooms or pans
+const K_MIN = 0.1, K_MAX = 4;
+
+function apply() {
+  el.sheet.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
+  const d = Math.max(8, 24 * view.k);
+  el.stage.style.backgroundSize = `${d}px ${d}px`;
+  el.stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  el.zfit.textContent = `${Math.round(view.k * 100)}%`;
+}
 function fit() {
   if (!current) return;
-  const k = Math.min(1, el.stage.clientWidth / current.w);
-  el.sheet.style.transform = `scale(${k})`;
-  el.fit.style.width = `${current.w * k}px`;
-  el.fit.style.height = `${current.h * k}px`;
+  autoFit = true;
+  const m = 32;
+  const k = Math.max(K_MIN, Math.min(1, (el.stage.clientWidth - 2 * m) / current.w, (el.stage.clientHeight - 2 * m) / current.h));
+  view.k = k;
+  view.x = (el.stage.clientWidth - current.w * k) / 2;
+  view.y = (el.stage.clientHeight - current.h * k) / 2;
+  apply();
 }
-new ResizeObserver(fit).observe(el.stage);
+/** Zooms to `k`, keeping the canvas point under (cx, cy) in place. */
+function zoomAt(k: number, cx = el.stage.clientWidth / 2, cy = el.stage.clientHeight / 2) {
+  k = Math.min(K_MAX, Math.max(K_MIN, k));
+  view.x = cx - ((cx - view.x) * k) / view.k;
+  view.y = cy - ((cy - view.y) * k) / view.k;
+  view.k = k;
+  autoFit = false;
+  apply();
+}
+const stagePoint = (e: { clientX: number; clientY: number }) => {
+  const r = el.stage.getBoundingClientRect();
+  return [e.clientX - r.left, e.clientY - r.top] as const;
+};
+new ResizeObserver(() => autoFit && fit()).observe(el.stage);
+
+el.stage.addEventListener("wheel", (e) => {
+  if (!e.ctrlKey && !e.metaKey) return; // a plain scroll still scrolls the page; a pinch arrives as ctrl + wheel
+  e.preventDefault();
+  zoomAt(view.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), ...stagePoint(e));
+}, { passive: false });
+el.zin.onclick = () => zoomAt(view.k * 1.25);
+el.zout.onclick = () => zoomAt(view.k / 1.25);
+el.zfit.onclick = fit;
+el.stage.addEventListener("dblclick", (e) => {
+  if (!(e.target as Element).closest("#sheet, .zoom")) fit();
+});
+
+let space = false;
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLButtonElement)) {
+    space = true;
+    el.stage.style.cursor = "grab";
+    e.preventDefault();
+  }
+});
+document.addEventListener("keyup", (e) => {
+  if (e.code === "Space") {
+    space = false;
+    el.stage.style.cursor = "";
+  }
+});
+const touches = new Map<number, { x: number; y: number }>();
+let pinch = 0;
+el.stage.addEventListener("pointerdown", (e) => {
+  const t = e.target as Element;
+  if (t.closest(".zoom") || (t.closest("#sheet") && !space)) return;
+  el.stage.setPointerCapture(e.pointerId);
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const [a, b] = [...touches.values()];
+  pinch = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  el.stage.dataset.panning = "";
+  e.preventDefault();
+});
+el.stage.addEventListener("pointermove", (e) => {
+  const p = touches.get(e.pointerId);
+  if (!p) return;
+  if (touches.size === 2) {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const [a, b] = [...touches.values()] as [{ x: number; y: number }, { x: number; y: number }];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch) zoomAt(view.k * (d / pinch), ...stagePoint({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }));
+    pinch = d;
+    return;
+  }
+  view.x += e.clientX - p.x;
+  view.y += e.clientY - p.y;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  autoFit = false;
+  apply();
+});
+const release = (e: PointerEvent) => {
+  touches.delete(e.pointerId);
+  pinch = 0;
+  if (!touches.size) delete el.stage.dataset.panning;
+};
+el.stage.addEventListener("pointerup", release);
+el.stage.addEventListener("pointercancel", release);
 
 // ---- controls -----------------------------------------------------------------------------
 
@@ -417,4 +512,4 @@ void fromHash().finally(() => {
   sync();
   void render();
 });
-document.fonts.ready.then(fit);
+document.fonts.ready.then(() => autoFit && fit());
