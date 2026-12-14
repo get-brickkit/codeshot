@@ -11,7 +11,7 @@ use std::process::ExitCode;
 
 /// Render code to a PNG, in Brick's brand style or any ray.so theme.
 #[derive(Parser)]
-#[command(name = "codeshot", version, after_help = "In --md mode a block may set its own title and highlight:\n  ```ts title=orders.ts highlight=3-4")]
+#[command(name = "plaq", version, after_help = "In --md mode a block may set its own title and highlight:\n  ```ts title=orders.ts highlight=3-4")]
 struct Cli {
     /// Code file, or - for stdin.
     input: Option<PathBuf>,
@@ -79,7 +79,7 @@ fn main() -> ExitCode {
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("codeshot: {e}");
+            eprintln!("plaq: {e}");
             ExitCode::FAILURE
         }
     }
@@ -104,9 +104,9 @@ fn run(cli: Cli) -> Result<(), String> {
         return Ok(());
     }
 
-    let theme = theme::find(&cli.theme).ok_or_else(|| format!("unknown theme \"{}\", run codeshot --themes", cli.theme))?;
+    let theme = theme::find(&cli.theme).ok_or_else(|| format!("unknown theme \"{}\", run plaq --themes", cli.theme))?;
     if let Some(f) = &cli.font {
-        fonts::find(f).ok_or_else(|| format!("unknown font \"{f}\", run codeshot --fonts"))?;
+        fonts::find(f).ok_or_else(|| format!("unknown font \"{f}\", run plaq --fonts"))?;
     }
     let dark = if cli.dark { Some(true) } else if cli.light { Some(false) } else { None };
     let lang = |l: &str| render::syntax(l).ok_or_else(|| format!("unknown language \"{l}\""));

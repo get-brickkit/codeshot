@@ -1,4 +1,4 @@
-# codeshot
+# plaq
 
 Render code to a PNG for posts and docs, in Brick's brand style or any [ray.so](https://ray.so) theme. One Rust binary with the fonts and themes inside: no browser, no network, about 0.3 s an image.
 
@@ -7,17 +7,17 @@ Render code to a PNG for posts and docs, in Brick's brand style or any [ray.so](
 ## Install
 
 ```sh
-cargo install --git https://github.com/get-brickkit/codeshot
+cargo install --git https://github.com/get-brickkit/plaq
 ```
 
 ## Use
 
 ```sh
-codeshot orders.ts -o ship.png                  # file name becomes the window title
-pbpaste | codeshot - -l ts -t orders.ts         # read stdin
-codeshot orders.ts --theme candy --light -p 32  # any ray.so theme, mode and padding
-codeshot orders.ts -n --highlight 9-10          # line numbers, highlighted lines
-codeshot --md thread.md -o out/                 # every fenced block: out/01.png, 02.png, ...
+plaq orders.ts -o ship.png                  # file name becomes the window title
+pbpaste | plaq - -l ts -t orders.ts         # read stdin
+plaq orders.ts --theme candy --light -p 32  # any ray.so theme, mode and padding
+plaq orders.ts -n --highlight 9-10          # line numbers, highlighted lines
+plaq --md thread.md -o out/                 # every fenced block: out/01.png, 02.png, ...
 ```
 
 In `--md` mode a block sets its own title and highlighted lines:
@@ -32,13 +32,13 @@ export const charge = billing.action({
 
 | Option | Values | Default |
 | --- | --- | --- |
-| `--theme` | `codeshot --themes` lists 34 | `brick` |
+| `--theme` | `plaq --themes` lists 34 | `brick` |
 | `--dark`, `--light` | color mode, when the theme has both | theme's own |
 | `-p`, `--padding` | `16`, `32`, `64`, `128` | `64` |
 | `--no-bg` | transparent background | off |
 | `-n`, `--line-numbers`, `--no-line-numbers` | show or hide; some partner themes show them by default | theme's own |
 | `--highlight` | `2,5-7` | none |
-| `--font` | `codeshot --fonts` lists 9 | theme's own, else JetBrains Mono |
+| `--font` | `plaq --fonts` lists 9 | theme's own, else JetBrains Mono |
 | `--scale` | pixel ratio, up to 4 | `2` |
 | `-t`, `--title` | window title | file name |
 | `-l`, `--lang` | a language name or extension: `ts`, `tsx`, `bash`, `rust`, ... | from the extension, else `ts` |
@@ -53,7 +53,7 @@ export const charge = billing.action({
 ## Differences from ray.so
 
 - Themes that use Söhne Mono (commercial) get JetBrains Mono.
-- ray.so caps the window's width and wraps long lines; codeshot widens the window to the longest line.
+- ray.so caps the window's width and wraps long lines; plaq widens the window to the longest line.
 - Cloudflare, Trigger.dev and Browserbase titles use the chosen code font, where ray.so fixes IBM Plex Mono, Geist Mono and Space Mono. OpenAI's highlight dims the other lines but does not grey them.
 - No italic comments: only regular and bold weights are built in.
 - The grammars come from [bat](https://github.com/sharkdp/bat) through `two-face`, not Shiki, so a few tokens color differently (property access such as `.status`, for one).

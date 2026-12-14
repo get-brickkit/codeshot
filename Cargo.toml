@@ -1,10 +1,11 @@
 [package]
-name = "codeshot"
+name = "plaq"
 version = "0.2.0"
 edition = "2024"
 description = "Render code to PNG in Brick's brand style or any ray.so theme"
 license = "MIT"
-repository = "https://github.com/get-brickkit/codeshot"
+repository = "https://github.com/get-brickkit/plaq"
+homepage = "https://plaq.brickkit.dev"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
