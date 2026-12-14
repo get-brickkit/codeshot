@@ -87,8 +87,9 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     let cols = code.lines().map(|l| l.chars().count()).max().unwrap_or(0);
     let digits = lines.len().to_string().len();
     let gutter = if o.line_numbers.unwrap_or(theme.line_numbers) { digits as f32 * adv + 20.0 } else { 0.0 };
-    let (title_face, title_spacing) = if st.title_mono { (&regular, 0.0) } else { (&*fonts::INTER, 0.32) };
-    let title_w = o.title.map_or(0.0, |t| fonts::width(title_face, t, 12.0, title_spacing));
+    let title_face = if st.title_mono { &regular } else { &*fonts::INTER };
+    let title = o.title.filter(|_| st.show_title && st.bar > 0.0);
+    let title_w = title.map_or(0.0, |t| fonts::width(title_face, t, st.title_size, st.title_spacing));
     let title_room = match st.title_x {
         Some(x) => x + title_w + 14.0,
         None => 2.0 * 92.0 + title_w,
@@ -102,7 +103,16 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     let mut s = String::new();
     let _ = write!(s, r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">"#);
 
-    let geom = frames::Geom { theme, dark, background: o.background, w, h, padding: p, wx, wy, win_w, win_h };
+    let cy = wy + st.bar_cy;
+    let title = title.map(|text| frames::Title {
+        text,
+        x: st.title_x.map_or(wx + (win_w - title_w) / 2.0, |x| wx + x),
+        baseline: cy + fonts::metrics(title_face, st.title_size).cap_height / 2.0,
+        w: title_w,
+        size: st.title_size,
+    });
+    let geom = frames::Geom { title, language: &o.syntax.name, dark, background: o.background, w, h, padding: p, wx, wy, win_w, win_h };
+    let shadows = o.background || st.shadows_without_background;
     let decor = look.decorate.map(|f| f(&geom)).unwrap_or_default();
 
     if o.background {
@@ -132,18 +142,6 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
             }
             Background::Solid(_) | Background::Custom => {}
         }
-        // A box-shadow is not drawn under its box, so the shadows are masked to outside the window.
-        let _ = write!(
-            s,
-            r#"<mask id="outside" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}"><rect width="{w}" height="{h}" fill="white"/><rect x="{wx}" y="{wy}" width="{win_w}" height="{win_h}" rx="{r}" fill="black"/></mask>"#
-        );
-        for (i, (_, blur, _, _)) in st.shadows.iter().enumerate() {
-            let _ = write!(
-                s,
-                r#"<filter id="s{i}" filterUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}"><feGaussianBlur stdDeviation="{}"/></filter>"#,
-                blur / 2.0
-            );
-        }
         s.push_str("</defs>");
         match look.background {
             Background::Dither => {
@@ -159,8 +157,20 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
         }
     }
     s.push_str(&decor.under);
-    if o.background && !st.shadows.is_empty() {
-        s.push_str(r#"<g mask="url(#outside)">"#);
+    if shadows && !st.shadows.is_empty() {
+        // A box-shadow is not drawn under its box, so the shadows are masked to outside the window.
+        let _ = write!(
+            s,
+            r#"<defs><mask id="outside" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}"><rect width="{w}" height="{h}" fill="white"/><rect x="{wx}" y="{wy}" width="{win_w}" height="{win_h}" rx="{r}" fill="black"/></mask>"#
+        );
+        for (i, (_, blur, _, _)) in st.shadows.iter().enumerate() {
+            let _ = write!(
+                s,
+                r#"<filter id="s{i}" filterUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}"><feGaussianBlur stdDeviation="{}"/></filter>"#,
+                blur / 2.0
+            );
+        }
+        s.push_str(r#"</defs><g mask="url(#outside)">"#);
         for (i, (dy, _, spread, c)) in st.shadows.iter().enumerate() {
             let _ = write!(
                 s,
@@ -183,15 +193,12 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
         let _ = write!(s, r#"<rect x="{wx}" y="{}" width="{win_w}" height="1" {}/>"#, wy + st.bar - 1.0, c.fill());
     }
 
-    let cy = wy + st.bar_cy;
     for i in 0..if st.dot_r > 0.0 { 3 } else { 0 } {
         let _ = write!(s, r#"<circle cx="{}" cy="{cy}" r="{}" {}/>"#, wx + st.dot_x + i as f32 * st.dot_step, st.dot_r, st.dot_color.fill());
     }
-    if let Some(title) = o.title.filter(|_| st.bar > 0.0) {
+    if let Some(t) = &geom.title {
         let mut d = String::new();
-        let tm = fonts::metrics(title_face, 12.0);
-        let x = st.title_x.map_or(wx + (win_w - title_w) / 2.0, |x| wx + x);
-        fonts::text(&mut d, title_face, title, x, cy + tm.cap_height / 2.0, 12.0, title_spacing);
+        fonts::text(&mut d, title_face, t.text, t.x, t.baseline, t.size, st.title_spacing);
         let _ = write!(s, r#"<path d="{d}" {}/>"#, st.title_color.fill());
     }
 
@@ -199,9 +206,14 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     for (i, tokens) in lines.iter().enumerate() {
         let top = wy + st.bar + st.pad_top + i as f32 * st.line;
         let baseline = top + (st.line - (m.ascent - m.descent)) / 2.0 + m.ascent;
-        if o.highlight.iter().any(|&(a, b)| (a..=b).contains(&(i + 1))) {
+        let highlighted = o.highlight.iter().any(|&(a, b)| (a..=b).contains(&(i + 1)));
+        if highlighted {
             let _ = write!(s, r#"<rect x="{wx}" y="{top}" width="{win_w}" height="{}" {}/>"#, st.line, st.highlight_bg.fill());
             let _ = write!(s, r#"<rect x="{wx}" y="{top}" width="2" height="{}" {}/>"#, st.line, st.highlight_bar.fill());
+        }
+        let dim = st.dim_others.filter(|_| !highlighted && !o.highlight.is_empty());
+        if let Some(a) = dim {
+            let _ = write!(s, r#"<g opacity="{a}">"#);
         }
         if gutter > 0.0 {
             let n = (i + 1).to_string();
@@ -223,6 +235,9 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
                 let c = style.foreground;
                 let _ = write!(s, r#"<path d="{d}" {}/>"#, Rgba::hex(c.r, c.g, c.b, c.a as f32 / 255.0).fill());
             }
+        }
+        if dim.is_some() {
+            s.push_str("</g>");
         }
     }
 

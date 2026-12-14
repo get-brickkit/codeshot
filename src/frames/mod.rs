@@ -43,6 +43,11 @@ pub struct Style {
     pub dot_step: f32,
     pub dot_color: Rgba,
     pub title_mono: bool,
+    /// Title size and letter spacing in px; ray.so's default is 12px Inter at 0.32.
+    pub title_size: f32,
+    pub title_spacing: f32,
+    /// False hides the title, for frames whose header has none.
+    pub show_title: bool,
     pub title_color: Rgba,
     /// None centers the title; Some(x) starts it x from the window's left edge.
     pub title_x: Option<f32>,
@@ -58,6 +63,10 @@ pub struct Style {
     pub highlight_bar: Rgba,
     /// Color of line numbers; the code's foreground at 35% when None.
     pub line_number: Option<Rgba>,
+    /// Opacity of the lines that are not highlighted, when any line is.
+    pub dim_others: Option<f32>,
+    /// ray.so drops box-shadows with the background off; some frames keep them.
+    pub shadows_without_background: bool,
 }
 
 pub enum Background {
@@ -71,9 +80,20 @@ pub enum Background {
     Custom,
 }
 
+/// The drawn title: its text, left edge, baseline, width and size, for underlines and the like.
+pub struct Title<'a> {
+    pub text: &'a str,
+    pub x: f32,
+    pub baseline: f32,
+    pub w: f32,
+    pub size: f32,
+}
+
 /// Where everything landed, for a frame's decorations.
 pub struct Geom<'a> {
-    pub theme: &'a Theme,
+    pub title: Option<Title<'a>>,
+    /// The language's display name, such as "TypeScript", for frames that label it.
+    pub language: &'a str,
     pub dark: bool,
     /// False with --no-bg: frames draw only what ray.so keeps without a background.
     pub background: bool,
@@ -148,6 +168,9 @@ pub fn rayso(theme: &Theme, dark: bool) -> Look {
             dot_step: 14.0 + 9.0,
             dot_color: control,
             title_mono: false,
+            title_size: 12.0,
+            title_spacing: 0.32,
+            show_title: true,
             title_color: title,
             title_x: None,
             pad_top: 16.0,
@@ -163,6 +186,8 @@ pub fn rayso(theme: &Theme, dark: bool) -> Look {
                 .unwrap_or(if dark { Rgba::hex(255, 255, 255, 0.08) } else { Rgba::hex(0, 0, 0, 0.05) }),
             highlight_bar: theme.color(dark, "--ray-highlight-border").unwrap_or(fg),
             line_number: None,
+            dim_others: None,
+            shadows_without_background: false,
         },
         background: Background::Gradient,
         decorate: None,
@@ -187,6 +212,9 @@ fn brick(theme: &Theme, dark: bool) -> Look {
             dot_step: 10.0 + 7.0,
             dot_color: border,
             title_mono: true,
+            title_size: 12.0,
+            title_spacing: 0.0,
+            show_title: true,
             title_color: var("--brick-muted"),
             title_x: Some(14.0 + 3.0 * 10.0 + 3.0 * 7.0 + 8.0),
             pad_top: 16.0,
@@ -198,6 +226,8 @@ fn brick(theme: &Theme, dark: bool) -> Look {
             highlight_bg: Rgba { a: 0.12, ..accent },
             highlight_bar: accent,
             line_number: None,
+            dim_others: None,
+            shadows_without_background: false,
         },
         background: Background::Dither,
         decorate: None,
