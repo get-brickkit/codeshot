@@ -1,24 +1,43 @@
-## Overview
+# Web app reference
 
-The app at [plaq.brickkit.dev](/) draws the same pictures as the CLI, in your browser, with nothing sent anywhere. Paste code anywhere on the page to start. The image on the stage is the image you export; click the code on it to edit in place.
+## Keyboard shortcuts
 
-Your last code and every setting are saved in the browser, and a link made with **Copy URL** restores them, with a custom theme if you use one.
-
-## Shortcuts
-
-On Windows and Linux, use Ctrl where a table says ⌘.
+On Windows and Linux, press Ctrl where the table shows ⌘.
 
 | Keys | Action |
 | --- | --- |
-| ⌘V | Paste code. Several fenced blocks of markdown make several images; **Download all** saves them. |
-| ⌘C | Copy the image (when no text is selected) |
+| ⌘V | Paste code. Markdown with several fenced blocks makes several images |
+| ⌘C | Copy the image, when no text is selected |
 | ⌘S | Save the PNG |
 | ⌘⇧S | Save the SVG |
-| ⌘⇧C | Copy a link that restores this code and these settings |
-| Export menu, **Share on X** | Copy the image, then open X's post box with the link. Paste the image into the post. |
-| **Format code** | Format with Prettier, for TypeScript, JavaScript, JSON, CSS, HTML, Markdown and YAML. Prettier loads on the first click. |
-| Export menu, **Size** | Export at 1x, 2x or 4x. The scale is remembered. |
+| ⌘⇧C | Copy a link that restores the code and the settings |
 
-## Custom themes
+## Export menu
 
-**New** in the theme grid opens the theme editor: a name, a theme to start from, the window design, the background, the font and the syntax colors for dark and light. The image updates as you edit. Themes are saved in your browser, and **Export JSON** writes a file that works with `plaq --theme mine.json` and in `plaq.json`. **Import file** reads one.
+| Item | What it does |
+| --- | --- |
+| Save PNG | Downloads the image at the chosen scale |
+| Save SVG | Downloads the image as SVG, with the fonts inside |
+| Copy image | Copies the PNG to the clipboard |
+| Copy URL | Copies a link that holds the code, the settings and any custom theme |
+| Share on X | Copies the image, then opens the X post box with the link. Paste the image into the post |
+| Size | Sets the export scale to 1x, 2x or 4x. The app remembers it |
+
+## Settings
+
+| Section | Setting | What it does |
+| --- | --- | --- |
+| Theme | Theme | Picks the theme. The pencil button edits it as a custom copy |
+| Appearance | Mode | Switches between dark and light, when the theme has both |
+| Appearance | Padding | Sets 16, 32, 64 or 128 pixels around the window |
+| Appearance | Size | Sets the shape of the image: auto, 16:9 or square |
+| Appearance | Background | Turns the background on or off |
+| Appearance | Ligatures | Joins characters such as `=>` and `!==` in fonts that have ligatures |
+| Appearance | Line numbers | Shows line numbers |
+| Code | Language | Sets the language. Auto detects it |
+| Code | Font | Sets the code font |
+| Code | Title | Sets the window title |
+| Code | Highlight | Highlights lines, for example `2,5-7` |
+| Code | Mask secrets | Replaces API keys and tokens with bullets |
+
+The app saves your code and settings in the browser. **Format code** formats TypeScript, JavaScript, JSON, CSS, HTML, Markdown and YAML with Prettier. The browser downloads Prettier when you first click the button.

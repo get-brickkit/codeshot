@@ -1,6 +1,5 @@
 // Build-time pages: /docs is rendered from markdown (the README's CLI docs, looks/FORMAT.md, CONTRIBUTING.md and the real
-// `plaq --help` output), /about from GitHub's contributors and stargazers. Both are plain HTML in the end: the pages make
-// no requests when they load.
+// `plaq --help` output), /about from GitHub's contributors. Both are plain HTML in the end.
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -54,22 +53,50 @@ function optionsTable() {
   return `<div class="table-wrap"><table><thead><tr><th>Flag</th><th>What it does</th><th>Default</th><th>Example</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
 
-function themesGrid() {
+const logoFiles = (id) => {
+  try {
+    return read(resolve(web, `src/logos/${id}.svg`));
+  } catch {
+    return "";
+  }
+};
+/** A partner's logo, safe beside others: the prolog goes and ids get a prefix. */
+function inlineLogo(id) {
+  const svg = logoFiles(id);
+  if (!svg) return "";
+  let s = svg.replace(/<\?xml[^>]*\?>\s*/, "").replace(/<svg\b/, '<svg aria-hidden="true"');
+  for (const x of [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])) s = s.split(`"${x}"`).join(`"d-${id}-${x}"`).split(`#${x})`).join(`#d-${id}-${x})`).split(`"#${x}"`).join(`"#d-${id}-${x}"`);
+  return s;
+}
+const BRICK_MARK = '<svg viewBox="0 0 1254 1254" fill="currentColor" aria-hidden="true"><path d="M870 412 L869 697 L739 771 L916 877 L1071 788 L1070 527 Z"/><path d="M626 150 L183 403 L183 722 L372 846 L372 514 L626 371 L627 505 L410 629 L410 842 L783 1073 L920 995 L919 902 L470 633 L630 540 L830 658 L830 266 Z"/></svg>';
+
+function themesTable() {
   const all = ["brand-themes", "rayso-themes"].flatMap((f) => JSON.parse(read(resolve(repo, `data/${f}.json`))));
   const byId = Object.fromEntries(all.map((t) => [t.id, t]));
-  const items = read(resolve(web, "content/cli-themes.txt"))
-    .trim()
-    .split("\n")
-    .map((l) => {
-      const [id, ...rest] = l.trim().split(/\s{2,}/);
-      const t = byId[id];
-      const modes = rest.find((r) => /dark|light/.test(r)) ?? "";
-      return `<li><span class="sw" style="background:linear-gradient(140deg,${t?.background.from ?? "#333"},${t?.background.to ?? "#555"})"></span><code>${esc(id)}</code><span class="dim">${esc(modes)}</span></li>`;
-    });
-  return `<ul class="theme-list">${items.join("")}</ul>`;
+  const rows = read(resolve(web, "content/cli-themes.txt")).trim().split("\n").map((l) => {
+    const id = l.trim().split(/\s+/)[0];
+    const t = byId[id];
+    const kind = t.frame === "brick" ? "Brick" : t.partner ? "ray.so partner" : "ray.so";
+    const modes = t.syntax.dark && t.syntax.light ? "dark, light" : t.syntax.dark ? "dark" : "light";
+    const fg = t.syntax.dark?.["--ray-foreground"] ?? "#fff";
+    const logo = kind === "Brick" ? BRICK_MARK : kind === "ray.so partner" ? inlineLogo(id) : "";
+    return { kind, html: `<tr><td><span class="sw" style="background:linear-gradient(140deg,${t.background.from},${t.background.to});color:${fg}">${logo}</span></td><td><code>${esc(id)}</code></td><td>${esc(t.name)}</td><td>${modes}</td><td>${kind}</td></tr>` };
+  });
+  let out = "";
+  for (const kind of ["Brick", "ray.so partner", "ray.so"]) {
+    out += `<tr class="group"><th colspan="5">${kind === "ray.so partner" ? "Partners" : kind}</th></tr>` + rows.filter((r) => r.kind === kind).map((r) => r.html).join("");
+  }
+  return `<div class="table-wrap"><table class="ref"><thead><tr><th>Preview</th><th>Id</th><th>Name</th><th>Modes</th><th>Kind</th></tr></thead><tbody>${out}</tbody></table></div>`;
 }
-const fontsList = () =>
-  `<p>Fonts: ${read(resolve(web, "content/cli-fonts.txt")).trim().split("\n").map((f) => `<code>${esc(f)}</code>`).join(", ")}.</p>`;
+const LIGATURE_FONTS = new Set(["fira-code", "jetbrains-mono", "commit-mono"]);
+function fontsTable() {
+  const rows = read(resolve(web, "content/cli-fonts.txt")).trim().split("\n").map((id) => {
+    const name = id.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+    const lig = LIGATURE_FONTS.has(id);
+    return `<tr><td><code>${esc(id)}</code></td><td>${name}</td><td>${lig ? "yes" : "no"}</td><td><span class="fp" style="font-family:'plaq-${id}'${lig ? "" : ";font-variant-ligatures:none"}">=&gt; !== Brick</span></td></tr>`;
+  });
+  return `<div class="table-wrap"><table class="ref"><thead><tr><th>Id</th><th>Name</th><th>Ligatures</th><th>Preview</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
 
 /** Markdown to HTML with ids on the headings; returns the h2 sections for the sidebar. */
 function render(md, prefix) {
@@ -87,16 +114,18 @@ function render(md, prefix) {
 
 function docs() {
   const groups = [
-    { id: "cli", title: "CLI", prefix: "", md: read(resolve(web, "content/cli.md")) },
-    { id: "web-app", title: "The web app", prefix: "app-", md: read(resolve(web, "content/webapp.md")) },
-    { id: "look-format", title: "Look format", prefix: "look-", md: read(resolve(repo, "looks/FORMAT.md")) },
-    { id: "contributing", title: "Contributing", prefix: "contributing-", md: read(resolve(repo, "CONTRIBUTING.md")) },
+    { id: "how-to", title: "How-to guides", prefix: "", md: read(resolve(web, "content/how-to.md")) },
+    { id: "cli-reference", title: "CLI reference", prefix: "", md: read(resolve(web, "content/cli-reference.md")) },
+    { id: "web-app-reference", title: "Web app reference", prefix: "", md: read(resolve(web, "content/webapp.md")) },
+    { id: "look-format", title: "Look format", prefix: "", md: read(resolve(repo, "looks/FORMAT.md")) },
+    { id: "why-looks-are-data", title: "Why looks are data", prefix: "", md: read(resolve(web, "content/why-looks.md")) },
+    { id: "contributing", title: "Contributing", prefix: "", md: read(resolve(repo, "CONTRIBUTING.md")) },
   ];
   let sidebar = "";
   let content = "";
   for (const g of groups) {
     const r = render(g.md, g.prefix);
-    const html = r.html.replace("<!--options-->", optionsTable()).replace("<!--themes-->", themesGrid()).replace("<!--fonts-->", fontsList());
+    const html = r.html.replace("<!--options-->", optionsTable()).replace("<!--themes-->", themesTable()).replace("<!--fonts-->", fontsTable()).replace("<!--look-example-->", '<figure><img src="/docs/look-example.png" alt="The example look applied to a code window" width="1200" /></figure>');
     sidebar += `<div class="toc-group"><a class="toc-title" href="#${g.id}">${g.title}</a><ul>${r.sections.map((s) => `<li><a href="#${s.id}">${s.title}</a></li>`).join("")}</ul></div>`;
     content += `<section class="doc-group"><h1 id="${g.id}">${g.title}</h1>${html}</section>`;
   }
@@ -106,16 +135,16 @@ function docs() {
 // ---- about ----
 
 const run = promisify(execFile);
-async function gh(path, accept) {
+async function gh(path) {
   try {
-    const args = ["api", path, "--paginate", ...(accept ? ["-H", `Accept: ${accept}`] : [])];
+    const args = ["api", path, "--paginate"];
     const { stdout } = await run("gh", args, { timeout: 20000, maxBuffer: 64 * 1024 * 1024 });
     // --paginate prints one JSON array per page.
     return stdout.replace(/\]\s*\[/g, ",").trim() ? JSON.parse(stdout.replace(/\]\s*\[/g, ",")) : [];
   } catch {
     const out = [];
     for (let page = 1; page <= 50; page++) {
-      const r = await fetch(`https://api.github.com/${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`, { headers: accept ? { Accept: accept } : {}, signal: AbortSignal.timeout(15000) });
+      const r = await fetch(`https://api.github.com/${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`, { signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error(String(r.status));
       const list = await r.json();
       out.push(...list);
@@ -128,40 +157,20 @@ let github;
 const REPO = "get-brickkit/plaq";
 function githubData() {
   return (github ??= (async () => {
-    const data = { contributors: [], stars: [] };
+    const data = { contributors: [] };
     try {
       data.contributors = (await gh(`repos/${REPO}/contributors`)).filter((c) => c.type !== "Bot").map((c) => ({ login: c.login, url: c.html_url, avatar: c.avatar_url, n: c.contributions }));
-    } catch {}
-    try {
-      data.stars = (await gh(`repos/${REPO}/stargazers`, "application/vnd.github.star+json")).map((s) => s.starred_at).filter(Boolean).sort();
     } catch {}
     return data;
   })());
 }
 
-function chart(stars) {
-  const W = 640, H = stars.length < 3 ? 80 : 160, P = 8;
-  const now = Date.now();
-  const times = stars.map((s) => Date.parse(s));
-  const first = times[0] ?? now;
-  // A repo with one day of stars still gets a window to draw in.
-  const t0 = Math.min(first, now - 30 * 864e5);
-  const x = (t) => P + ((t - t0) / (now - t0)) * (W - 2 * P);
-  const y = (n) => H - P - (n / Math.max(stars.length, 1)) * (H - 2 * P - 8);
-  let d = `M${x(t0)} ${y(0)}`;
-  times.forEach((t, i) => (d += ` L${x(t).toFixed(1)} ${y(i).toFixed(1)} L${x(t).toFixed(1)} ${y(i + 1).toFixed(1)}`));
-  d += ` L${x(now)} ${y(stars.length)}`;
-  const date = (t) => new Date(t).toISOString().slice(0, 10);
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${stars.length} stars since ${date(t0)}"><path d="${d} L${x(now)} ${H - P} L${x(t0)} ${H - P} Z" class="area"/><path d="${d}" class="line"/><line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" class="axis"/><text x="${P}" y="${H - 14}" class="tick">${date(t0)}</text><text x="${W - P}" y="${H - 14}" text-anchor="end" class="tick">${date(now)}</text></svg>`;
-}
-
 async function about() {
-  const { contributors, stars } = await githubData();
+  const { contributors } = await githubData();
   const people = contributors.length
     ? `<ul class="people">${contributors.map((c) => `<li><a href="${esc(c.url)}" title="${esc(c.login)}, ${c.n} commits"><img src="${esc(c.avatar)}&s=96" alt="${esc(c.login)}" width="48" height="48" loading="lazy" /></a></li>`).join("")}</ul>`
     : `<p class="dim">No contributors to show yet. <a href="https://github.com/${REPO}/blob/main/CONTRIBUTING.md">Be the first.</a></p>`;
-  const stargraph = `<p class="stat"><b>${stars.length}</b> ${stars.length === 1 ? "star" : "stars"} on GitHub</p>${chart(stars)}`;
-  return { people, stargraph };
+  return { people };
 }
 
 export function pages() {
@@ -181,7 +190,7 @@ export function pages() {
       }
       if (ctx.path.startsWith("/about")) {
         const a = await about();
-        return html.replace("<!--ABOUT_PEOPLE-->", a.people).replace("<!--ABOUT_STARS-->", a.stargraph);
+        return html.replace("<!--ABOUT_PEOPLE-->", a.people);
       }
       return html;
     },

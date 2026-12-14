@@ -1,76 +1,107 @@
 # Contributing
 
-plaq is two renderers that draw the same picture: a Rust CLI and a TypeScript port that runs the website. Themes, looks, fonts and highlighting rules are data that both read, so most changes touch data first and code second.
+plaq has two renderers that draw the same picture. The Rust CLI writes PNG files. A TypeScript port runs the website. Themes, looks, fonts and highlighting rules are data that both renderers read. Most changes touch data first and code second.
 
-## Prerequisites
+## Set up
 
-- Rust stable (edition 2024), for the CLI: <https://rustup.rs>
-- [bun](https://bun.sh), for the website in `web/`
+You need Rust stable and [bun](https://bun.sh). Install Rust with [rustup](https://rustup.rs).
 
-## Repo layout
+The repo has these folders.
 
 | Path | What it holds |
 | --- | --- |
-| `src/` | The CLI: `main.rs` (flags), `render.rs` (layout and SVG), `looks.rs` and `expr.rs` (looks as data), `theme.rs`, `fonts.rs`, `color.rs`, `config.rs` |
-| `looks/` | One JSON file per window design, and `FORMAT.md`, the format reference |
-| `data/` | Themes (`brand-themes.json`, `rayso-themes.json`) and the scope-to-color rules |
-| `assets/` | Images and patterns that looks draw (`assets/rayso/`), and the README's examples |
-| `fonts/` | The font files both renderers use |
-| `tests/` | CLI tests |
-| `web/` | The website: Vite and vanilla TypeScript. `web/src/plaq/` is the port of the renderer |
+| `src/` | The CLI. `main.rs` parses flags. `render.rs` lays out the window and writes the SVG. `looks.rs` and `expr.rs` read looks. `theme.rs`, `fonts.rs`, `color.rs` and `config.rs` hold the rest. |
+| `looks/` | One JSON file for each window design, and `FORMAT.md`, the format reference |
+| `data/` | Themes and the rules that map syntax scopes to colors |
+| `assets/` | Images and patterns that looks draw, in `assets/rayso/`, and the README examples |
+| `fonts/` | The font files that both renderers use |
+| `tests/` | The CLI tests |
+| `web/` | The website, built with Vite and TypeScript. `web/src/plaq/` is the port of the renderer |
 
 ## Run the CLI
 
-```sh
-cargo build --release
-./target/release/plaq some-file.ts -o out.png
-cargo test
-cargo clippy --all-targets -- -D warnings
-```
+1. Build the release binary.
+
+	```sh
+	cargo build --release
+	```
+
+2. Render a file.
+
+	```sh
+	./target/release/plaq some-file.ts -o out.png
+	```
+
+3. Run the tests and the linter before you open a pull request.
+
+	```sh
+	cargo test
+	cargo clippy --all-targets -- -D warnings
+	```
 
 ## Run the website
 
-```sh
-cd web
-bun install
-bun run dev        # http://localhost:5173
-bun run build      # type-checks with tsc, then builds to web/dist
-```
+1. Install the packages.
 
-The page reads `../data`, `../looks`, `../fonts` and `../assets` directly, so a change to a theme or a look shows up in the browser at once.
+	```sh
+	cd web
+	bun install
+	```
+
+2. Start the dev server. It prints the address.
+
+	```sh
+	bun run dev
+	```
+
+3. Check the types and build the site before you open a pull request.
+
+	```sh
+	bun run build
+	```
+
+The page reads `data/`, `looks/`, `fonts/` and `assets/` from the repo. A change to a theme or a look shows in the browser at once.
 
 ## Add a theme
 
-1. Add an entry to `data/rayso-themes.json` (or `brand-themes.json`): `id`, `name`, `background` (`from`, `to`), and `syntax` for `dark` and `light` with the `--ray-*` variables. Copy a neighbor.
-2. Check it: `plaq --themes` lists it, and `plaq sample.ts --theme <id>` draws it.
-3. A partner logo for the website's theme tile goes in `web/src/logos/<id>.svg`.
+1. Add an entry to `data/rayso-themes.json`. Give it an `id`, a `name`, a `background` with `from` and `to`, and a `syntax` object for `dark` and `light` with the `--ray-*` variables. Copy a neighbor.
+2. Check that `plaq --themes` lists the new id.
+3. Render a sample with `plaq sample.ts --theme <id>`.
+4. For a partner theme, add the logo to `web/src/logos/<id>.svg`. The theme list shows it.
+5. Regenerate the docs tables with `sh web/scripts/cli-help.sh`.
 
 ## Add a look
 
-A look is the design of the window: its frame, shadows, title bar, and the shapes drawn under and over it.
+A look is the design of a window. It sets the frame, shadows and title bar, and it can draw shapes under and over the window.
 
-1. Add `looks/<id>.json`. Start with `"extends": "rayso"` and change what differs. Add it to the `BUILTIN` list in `src/looks.rs`; the website picks up every file of `looks/` on its own.
-2. Name the look after the theme that wears it: a theme draws with the look of its own id, and with `rayso` when there is none.
-3. The format is in `looks/FORMAT.md`. If you add a kind of shape, a paint or a field, implement it in **both** `src/looks.rs` and `web/src/plaq/looks.ts`, and write it down in `FORMAT.md` in the same pull request.
-4. Put new images in `assets/rayso/` and name them in `ASSETS` in `src/looks.rs`.
+1. Create `looks/<id>.json`. Start with `"extends": "rayso"` and change only what differs.
+2. Add the id to the `BUILTIN` list in `src/looks.rs`. The website reads every file in `looks/` by itself.
+3. Name the look after the theme that wears it. A theme draws with the look of its own id, or with `rayso` when no such look exists.
+4. Put new images in `assets/rayso/`. Add each image name to `ASSETS` in `src/looks.rs`.
+
+If you add a kind of shape, a paint or a field, change both renderers. Edit `src/looks.rs` and `web/src/plaq/looks.ts`. Describe the change in `looks/FORMAT.md` in the same pull request.
 
 ## Keep the two renderers in sync
 
-The CLI is the reference. When a pull request changes how something is drawn:
+The CLI is the reference. When a change affects how plaq draws, follow these steps.
 
-1. Change `src/` and the matching file in `web/src/plaq/` (`render.rs` and `render.ts`, `looks.rs` and `looks.ts`, `expr.rs` and `expr.ts`, `color.rs` and `color.ts`, and so on).
-2. Render the same sample with both, for **every theme in both modes**: the CLI with `plaq sample.ts --theme <id> --dark|--light -t sample.ts -l ts`, the website by exporting the PNG with the same settings.
-3. Compare the pairs. The images must have the **same size**, and the layers must line up. Text antialiasing differs between resvg and the browser, so a mean pixel difference of about 2 out of 255 is normal; a larger one, or a block that differs when you downscale both, is a bug. Look at the pairs yourself for the frames you touched.
+1. Change the code in `src/` and the matching file in `web/src/plaq/`. The pairs are `render.rs` and `render.ts`, `looks.rs` and `looks.ts`, `expr.rs` and `expr.ts`, and `color.rs` and `color.ts`.
+2. Render one sample with both renderers for every theme in both modes. For the CLI, run `plaq sample.ts --theme <id> --dark -t sample.ts -l ts`. For the website, export the PNG with the same settings.
+3. Compare each pair. The two images must have the same size, and the layers must line up.
 
-Known differences are listed in the README: the highlighting grammars come from different engines, so a few tokens (property access, for one) take a different color.
+Text edges differ a little between resvg and a browser. A mean pixel difference of about 2 out of 255 is normal. A larger difference, or a block that differs when you shrink both images, is a bug. Look at the pairs for the frames you changed.
 
-## Commits and pull requests
+Some differences are known. The two renderers use different highlighting engines, so a few tokens take another color. Property access is one example.
 
-- Conventional commits: `feat(web): ...`, `fix(looks): ...`, `docs: ...`, `refactor: ...`. One change per commit.
-- Branch from `main`, open a draft pull request, and describe what changed and how you checked it: the commands you ran and, for drawing changes, the before and after images.
-- `cargo test`, `cargo clippy` and `bun run build` pass before you ask for a review.
-- Do not commit generated PNGs outside `assets/examples/` and `web/public/docs/`.
+## Commit and open a pull request
+
+1. Branch from `main`.
+2. Write conventional commits, such as `feat(web): add a theme list` or `fix(looks): align the title`. Make one change in each commit.
+3. Open a draft pull request. Say what changed and how you checked it. For drawing changes, add the before and after images.
+4. Mark the pull request ready when `cargo test`, `cargo clippy` and `bun run build` pass.
+
+Commit generated PNG files only in `assets/examples/` and `web/public/docs/`. Regenerate the docs images with `sh web/scripts/docs-images.sh`.
 
 ## License
 
-By contributing you agree that your work is under the MIT license of this repo.
+Your contributions fall under the MIT license of this repo.

@@ -14,3 +14,4 @@ $plaq $src/orders.ts --theme vercel --no-bg -p 16 -o $out/transparent.png
 $plaq $src/orders.ts --theme candy -n --highlight 6-7 -o $out/highlight.png
 $plaq $src/orders.ts --theme $src/mine.json -o $out/own-theme.png
 $plaq --md $src/thread.md -o $out/thread/
+$plaq $src/orders.ts --theme $src/look-example.json -o $out/look-example.png

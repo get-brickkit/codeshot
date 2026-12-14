@@ -16,7 +16,7 @@
 .toc a[aria-current] { color: var(--ink); border-left-color: var(--accent); }
 .toc .toc-title[aria-current] { color: var(--accent); }
 
-.prose { min-width: 0; max-width: 840px; padding: 28px 0 72px; font: 400 15px/1.7 var(--sans); color: var(--ink); }
+.prose { min-width: 0; max-width: 880px; padding: 28px 0 72px; font: 400 15px/1.7 var(--sans); color: var(--ink); }
 .prose > section + section { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--border); }
 .prose h1 { margin: 0 0 8px; font: 500 34px/1.1 var(--sans); letter-spacing: -0.02em; }
 .prose h2 { margin: 40px 0 10px; font: 500 22px/1.25 var(--sans); letter-spacing: -0.01em; scroll-margin-top: 72px; }
@@ -27,9 +27,9 @@
 .prose p, .prose ul, .prose ol { margin: 0 0 14px; }
 .prose li { margin: 4px 0; }
 .prose a { text-decoration-color: color-mix(in oklch, var(--accent) 60%, transparent); }
-.prose code { font: 400 0.88em/1.4 var(--mono); padding: 1px 5px; background: var(--card); border: 1px solid var(--border); border-radius: 4px; overflow-wrap: anywhere; }
+.prose code { font: 400 0.88em/1.4 var(--mono); padding: 1px 4px; background: color-mix(in oklch, var(--ink) 7%, transparent); border-radius: 3px; overflow-wrap: anywhere; }
 .prose pre { position: relative; margin: 0 0 18px; padding: 14px 16px; overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
-.prose pre code { padding: 0; background: none; border: 0; font-size: 13px; line-height: 1.6; overflow-wrap: normal; white-space: pre; }
+.prose pre code { padding: 0; background: none; font-size: 13px; line-height: 1.6; overflow-wrap: normal; white-space: pre; }
 .prose pre .copy { position: absolute; top: 8px; right: 8px; height: 26px; padding: 0 8px; font-size: 12px; opacity: 0; }
 .prose pre:hover .copy, .prose pre .copy:focus-visible { opacity: 1; }
 .prose img { max-width: 100%; height: auto; margin: 4px 0 18px; border-radius: 6px; }
@@ -55,13 +55,10 @@
 .people { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
 .people li { margin: 0; }
 .people img { display: block; margin: 0; border-radius: 50%; border: 1px solid var(--border); }
-.stat { margin: 0 0 8px; }
-.stat b { font: 500 32px/1 var(--sans); margin-right: 4px; }
-.chart { width: 100%; height: auto; display: block; }
-.chart .area { fill: color-mix(in oklch, var(--accent) 18%, transparent); }
-.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
-.chart .axis { stroke: var(--border); }
-.chart .tick { fill: var(--muted); font: 400 11px var(--mono); }
+.stars { margin: 0 0 16px; }
+.stars a { display: block; }
+/* The image has a near-black background and no transparent variant: lighten drops it on the dark page. */
+.stars img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; margin: 0; mix-blend-mode: lighten; }
 
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font: 400 12px/1.4 var(--sans); text-decoration: none; transition: border-color 120ms, color 120ms; }
 .badge:hover { color: var(--ink); border-color: var(--muted); text-decoration: none; }
@@ -75,3 +72,23 @@
   .toc-group { margin-bottom: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .badge { transition: none; } }
+
+/* Reading rhythm: text keeps a short measure, tables and code may run wider. */
+.prose p, .prose li, .prose blockquote { max-width: 72ch; }
+.prose h2 { margin-top: 56px; }
+.prose h3 { margin-top: 36px; }
+.prose h2 + h3 { margin-top: 20px; }
+.prose li > p { margin-bottom: 8px; }
+.prose li > pre { margin-top: 10px; }
+.prose table { font-size: 14px; }
+.prose th, .prose td { padding: 10px 16px 10px 0; line-height: 1.5; }
+.prose td { color: var(--ink); }
+.prose td:first-child code, .prose td code:only-child { white-space: nowrap; }
+.prose table.ref .group th { padding-top: 22px; color: var(--ink); font: 500 13px/1 var(--sans); }
+.prose table.ref td:nth-child(2) code { white-space: nowrap; }
+table.ref .sw { display: flex; align-items: center; justify-content: center; width: 52px; height: 32px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+table.ref .sw svg { width: 18px; height: 18px; display: block; }
+table.ref .fp { font-size: 14px; white-space: nowrap; }
+.prose figure { margin: 4px 0 20px; }
+.prose figure img { margin: 0; }
+.about-page h1 { margin-bottom: 14px; }
