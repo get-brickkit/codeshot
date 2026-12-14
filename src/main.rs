@@ -1,6 +1,9 @@
 mod color;
+mod config;
+mod expr;
 mod fonts;
 mod frames;
+mod looks;
 mod render;
 mod theme;
 
@@ -27,18 +30,18 @@ struct Cli {
     /// Language: a name or extension such as ts, tsx, bash, rust [default: from the extension, else ts]
     #[arg(short, long)]
     lang: Option<String>,
-    /// Theme id, see --themes.
-    #[arg(long, default_value = "brick")]
-    theme: String,
+    /// Theme id (see --themes) or the path of a theme file ending in .json [default: brick]
+    #[arg(long)]
+    theme: Option<String>,
     /// Dark mode, when the theme has both.
     #[arg(long, conflicts_with = "light")]
     dark: bool,
     /// Light mode, when the theme has both.
     #[arg(long)]
     light: bool,
-    /// Padding around the window: 16, 32, 64 or 128.
-    #[arg(short, long, default_value_t = 64, value_parser = padding)]
-    padding: u32,
+    /// Padding around the window: 16, 32, 64 or 128 [default: 64]
+    #[arg(short, long, value_parser = padding)]
+    padding: Option<u32>,
     /// Transparent background.
     #[arg(long)]
     no_bg: bool,
@@ -54,9 +57,9 @@ struct Cli {
     /// Font id, see --fonts [default: the theme's, else jetbrains-mono]
     #[arg(long)]
     font: Option<String>,
-    /// Pixel ratio, up to 4.
-    #[arg(long, default_value_t = 2.0, value_parser = scale)]
-    scale: f32,
+    /// Pixel ratio, up to 4 [default: 2]
+    #[arg(long, value_parser = scale)]
+    scale: Option<f32>,
     /// List themes.
     #[arg(long)]
     themes: bool,
@@ -68,11 +71,19 @@ struct Cli {
 type Ranges = Vec<(usize, usize)>;
 
 fn padding(s: &str) -> Result<u32, String> {
-    s.parse().ok().filter(|p| render::PADDINGS.contains(p)).ok_or_else(|| format!("must be one of {:?}", render::PADDINGS))
+    check_padding(s.parse().map_err(|_| "must be a number")?)
+}
+
+fn check_padding(p: u32) -> Result<u32, String> {
+    Some(p).filter(|p| render::PADDINGS.contains(p)).ok_or_else(|| format!("must be one of {:?}", render::PADDINGS))
 }
 
 fn scale(s: &str) -> Result<f32, String> {
-    s.parse().ok().filter(|v: &f32| *v > 0.0 && *v <= 4.0).ok_or_else(|| "must be above 0 and at most 4".into())
+    check_scale(s.parse().map_err(|_| "must be a number")?)
+}
+
+fn check_scale(v: f32) -> Result<f32, String> {
+    Some(v).filter(|v| *v > 0.0 && *v <= 4.0).ok_or_else(|| "must be above 0 and at most 4".into())
 }
 
 fn main() -> ExitCode {
@@ -104,11 +115,42 @@ fn run(cli: Cli) -> Result<(), String> {
         return Ok(());
     }
 
-    let theme = theme::find(&cli.theme).ok_or_else(|| format!("unknown theme \"{}\", run plaq --themes", cli.theme))?;
-    if let Some(f) = &cli.font {
+    let (cfg, cfg_dir) = config::load()?.unwrap_or_default();
+    let cfg_err = |k: &str, e: String| format!("config: \"{k}\" {e}");
+    let theme = match (&cli.theme, &cfg.theme) {
+        (Some(t), _) => theme::load(t, Path::new(".")),
+        (None, Some(t)) => theme::load(t, &cfg_dir),
+        (None, None) => theme::load("brick", Path::new(".")),
+    }?;
+    let font = cli.font.as_ref().or(cfg.font.as_ref());
+    if let Some(f) = font {
         fonts::find(f).ok_or_else(|| format!("unknown font \"{f}\", run plaq --fonts"))?;
     }
-    let dark = if cli.dark { Some(true) } else if cli.light { Some(false) } else { None };
+    let padding = cfg.padding.map(check_padding).transpose().map_err(|e| cfg_err("padding", e))?;
+    let scale = cfg.scale.map(check_scale).transpose().map_err(|e| cfg_err("scale", e))?;
+    let (padding, scale) = (cli.padding.or(padding).unwrap_or(64), cli.scale.or(scale).unwrap_or(2.0));
+    if cfg.dark == Some(true) && cfg.light == Some(true) {
+        return Err(cfg_err("dark", "and \"light\" are both true".into()));
+    }
+    let dark = if cli.dark {
+        Some(true)
+    } else if cli.light {
+        Some(false)
+    } else if cfg.dark == Some(true) {
+        Some(true)
+    } else if cfg.light == Some(true) {
+        Some(false)
+    } else {
+        None
+    };
+    let background = !cli.no_bg && cfg.background.unwrap_or(true);
+    let line_numbers = if cli.line_numbers {
+        Some(true)
+    } else if cli.no_line_numbers {
+        Some(false)
+    } else {
+        cfg.line_numbers
+    };
     let lang = |l: &str| render::syntax(l).ok_or_else(|| format!("unknown language \"{l}\""));
     let write = |path: &Path, code: &str, syntax, title: Option<&str>, highlight: &[(usize, usize)]| -> Result<(), String> {
         let png = render::png(&render::Options {
@@ -117,12 +159,12 @@ fn run(cli: Cli) -> Result<(), String> {
             theme,
             dark,
             title,
-            padding: cli.padding,
-            background: !cli.no_bg,
-            line_numbers: if cli.line_numbers { Some(true) } else if cli.no_line_numbers { Some(false) } else { None },
+            padding,
+            background,
+            line_numbers,
             highlight,
-            font: cli.font.as_deref(),
-            scale: cli.scale,
+            font: font.map(String::as_str),
+            scale,
         })?;
         std::fs::write(path, png).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
         println!("{}", path.display());

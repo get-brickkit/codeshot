@@ -50,6 +50,31 @@ export const charge = billing.action({
 
 ![The candy theme](assets/examples/candy.png)
 
+## Your own theme
+
+`--theme` also takes the path of a JSON file. The file may extend a built-in theme and override any of its fields: the background colors, the font, and single syntax colors for `dark` or `light`. Fields you leave out stay as they are.
+
+```json
+{
+  "extends": "candy",
+  "background": { "to": "#102030" },
+  "syntax": { "dark": { "--ray-foreground": "#e6e6e6" } },
+  "look": { "window": { "radius": 6 }, "bar": { "dots": { "r": 0 } } }
+}
+```
+
+The optional `look` is the window's design, in the format of the files in `looks/`. A look can `extends` a built-in look (`rayso`, `brick` or `vercel`); without it, the look builds on the one the theme already has, or on `rayso`. Objects merge key by key and arrays replace. A look sets `background`, `window`, `bar`, `title`, `label`, `code` and `colors`, and lists `under` and `over` shapes (`rect` and `circle`) that are drawn below the window and above everything. Numbers in a shape are a number or an expression such as `max(1200, win_w + 300)`. Look at `looks/vercel.json` for an example. A mistake names the file and the expression.
+
+Three looks are data so far: `rayso` (the default window of the ray.so themes), `brick` and `vercel`. The other partner frames are still Rust in `src/frames`.
+
+## Config file
+
+plaq reads the first of `./plaq.json`, `$XDG_CONFIG_HOME/plaq/config.json` and `~/.config/plaq/config.json`. Its fields are the flags: `theme` (an id, or a theme file path that starts from the config file's folder), `dark`, `light`, `padding`, `font`, `line_numbers`, `scale` and `background` (`false` is `--no-bg`). A flag on the command line overrides the file.
+
+```json
+{ "theme": "themes/mine.json", "padding": 32, "line_numbers": true }
+```
+
 ## Differences from ray.so
 
 - Themes that use Söhne Mono (commercial) get JetBrains Mono.
@@ -61,7 +86,7 @@ export const charge = billing.action({
 
 ## How it works
 
-[syntect](https://github.com/trishume/syntect) tokenizes the code with TextMate grammars. Each theme becomes a syntect theme through ray.so's own scope-to-color rules (`data/rayso-scopes.json`), so a keyword gets the color ray.so gives keywords. The window is laid out as SVG, with ray.so's sizes, and [resvg](https://github.com/linebender/resvg) turns it into a PNG. Text is drawn as glyph outlines read with `skrifa`, one per character on the monospace grid, so `===` stays three glyphs as ray.so shows it.
+[syntect](https://github.com/trishume/syntect) tokenizes the code with TextMate grammars. Each theme becomes a syntect theme through ray.so's own scope-to-color rules (`data/rayso-scopes.json`), so a keyword gets the color ray.so gives keywords. The window is laid out as SVG, with ray.so's sizes and a look read from `looks/*.json`, and [resvg](https://github.com/linebender/resvg) turns it into a PNG. Text is drawn as glyph outlines read with `skrifa`, one per character on the monospace grid, so `===` stays three glyphs as ray.so shows it.
 
 ## Develop
 

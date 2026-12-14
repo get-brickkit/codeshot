@@ -3,6 +3,8 @@
 
 use crate::color::{self, Rgba};
 use serde::Deserialize;
+use serde_json::Value;
+use std::path::Path;
 use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::LazyLock;
@@ -28,6 +30,12 @@ pub struct Theme {
     /// "brick" draws the brickkit.dev code window on the hero's dither; ray.so's window otherwise.
     #[serde(default)]
     pub frame: Frame,
+    /// A window look in the format of looks/*.json, from a user theme file.
+    #[serde(default)]
+    pub look: Option<serde_json::Value>,
+    /// The user theme file this came from, for error messages.
+    #[serde(skip)]
+    pub file: Option<String>,
 }
 
 #[derive(Deserialize, Debug, Default, PartialEq, Clone, Copy)]
@@ -74,6 +82,42 @@ static RAYSO_SCOPES: LazyLock<Scopes> =
     LazyLock::new(|| serde_json::from_str(include_str!("../data/rayso-scopes.json")).expect("rayso-scopes.json"));
 static BRICK_SCOPES: LazyLock<Scopes> =
     LazyLock::new(|| serde_json::from_str(include_str!("../data/brick-scopes.json")).expect("brick-scopes.json"));
+
+/// A built-in theme by id, or a user theme file when `spec` ends in .json (relative to `dir`).
+/// A file may `extends` a built-in theme and override its fields, and may carry a `look`.
+pub fn load(spec: &str, dir: &Path) -> Result<&'static Theme, String> {
+    if !spec.ends_with(".json") {
+        return find(spec).ok_or_else(|| format!("unknown theme \"{spec}\", run plaq --themes"));
+    }
+    let path = dir.join(spec);
+    let shown = path.display();
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("cannot read {shown}: {e}"))?;
+    let mut user: Value = serde_json::from_str(&text).map_err(|e| format!("{shown}: {e}"))?;
+    let obj = user.as_object_mut().ok_or_else(|| format!("{shown}: a theme file is a JSON object"))?;
+    let mut theme = match obj.remove("extends") {
+        None => {
+            let stem = path.file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned());
+            serde_json::json!({ "id": stem, "name": stem })
+        }
+        Some(Value::String(id)) => builtin_json(&id).ok_or_else(|| format!("{shown}: \"extends\" names no built-in theme \"{id}\""))?,
+        Some(_) => return Err(format!("{shown}: \"extends\" must be a theme id")),
+    };
+    crate::looks::merge(&mut theme, user);
+    let mut theme: Theme = serde_json::from_value(theme).map_err(|e| format!("{shown}: {e}"))?;
+    for c in [&theme.background.from, &theme.background.to].into_iter().chain(theme.syntax.dark.iter().chain(&theme.syntax.light).flat_map(|m| m.values())) {
+        color::parse(c).ok_or_else(|| format!("{shown}: bad color \"{c}\""))?;
+    }
+    theme.file = Some(shown.to_string());
+    // The process renders and exits, so the theme lives as long as the built-ins.
+    Ok(Box::leak(Box::new(theme)))
+}
+
+fn builtin_json(id: &str) -> Option<Value> {
+    [include_str!("../data/brand-themes.json"), include_str!("../data/rayso-themes.json")]
+        .into_iter()
+        .flat_map(|src| serde_json::from_str::<Vec<Value>>(src).expect("built-in themes"))
+        .find(|t| t["id"].as_str().is_some_and(|i| i.eq_ignore_ascii_case(id)))
+}
 
 pub fn find(id: &str) -> Option<&'static Theme> {
     THEMES.iter().find(|t| t.id.eq_ignore_ascii_case(id))
@@ -152,6 +196,32 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn write(name: &str, json: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join("plaq-test-themes");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(name), json).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_user_theme_extends_a_built_in_and_overrides_fields() {
+        let dir = write("t-extends.json", r##"{ "extends": "candy", "background": { "to": "#123456" }, "syntax": { "dark": { "--ray-foreground": "#abcdef" } } }"##);
+        let t = load("t-extends.json", &dir).unwrap();
+        assert_eq!((t.id.as_str(), t.background.to.as_str()), ("candy", "#123456"));
+        assert_eq!(t.background.from, find("candy").unwrap().background.from, "untouched fields stay");
+        assert_eq!(t.foreground(true), color::parse("#abcdef").unwrap());
+        assert!(t.syntax.dark.as_ref().unwrap().len() > 1, "syntax colors merge key by key");
+    }
+
+    #[test]
+    fn a_user_theme_file_names_its_mistakes() {
+        let dir = write("t-bad.json", r#"{ "extends": "nope" }"#);
+        assert!(load("t-bad.json", &dir).unwrap_err().contains("t-bad.json"));
+        let dir = write("t-color.json", r#"{ "extends": "candy", "background": { "from": "blue-ish" } }"#);
+        assert!(load("t-color.json", &dir).unwrap_err().contains("blue-ish"));
+        assert!(load("missing.json", &dir).unwrap_err().contains("missing.json"));
     }
 
     #[test]

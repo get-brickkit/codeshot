@@ -1,0 +1,28 @@
+{
+  "extends": "rayso",
+  "background": "dither",
+  "colors": {
+    "border": ["theme:--brick-border", "fg"],
+    "accent": ["theme:--brick-accent", "fg"]
+  },
+  "window": {
+    "radius": 0,
+    "fill": ["theme:--brick-card", "fg"],
+    "rings": [[-0.5, 1, "border"]],
+    "shadows": [[28, 64, -28, ["theme:--brick-shadow", "fg"]]]
+  },
+  "bar": {
+    "height": 40,
+    "cy": 20,
+    "rule": "border",
+    "dots": { "r": 5, "x": 19, "step": 17, "color": "border" }
+  },
+  "title": { "mono": true, "spacing": 0, "color": ["theme:--brick-muted", "fg"], "x": 73 },
+  "code": {
+    "size": 13,
+    "line": 22.1,
+    "pad": [16, 20, 16],
+    "highlight_bg": { "alpha": ["accent", 0.12] },
+    "highlight_bar": "accent"
+  }
+}

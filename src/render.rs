@@ -4,6 +4,7 @@
 use crate::color::{self, Rgba};
 use crate::fonts::{self, Font};
 use crate::frames::{self, Background};
+use crate::looks;
 use crate::theme::{Frame, Theme};
 use std::fmt::Write;
 use std::sync::LazyLock;
@@ -61,7 +62,7 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     let theme = o.theme;
     let dark = theme.is_dark(o.dark);
     let fg = theme.foreground(dark);
-    let look = frames::look(theme, dark);
+    let look = frames::look(theme, dark)?;
     let st = &look.style;
     // Themes may name a font that isn't built in (Söhne Mono is commercial).
     let font: &Font = o.font.or(theme.font.as_deref()).and_then(fonts::find).unwrap_or(&fonts::FONTS[0]);
@@ -120,7 +121,9 @@ pub fn svg(o: &Options) -> Result<(String, f32, f32), String> {
     });
     let geom = frames::Geom { title, dark, background: o.background, w, h, padding: p, wx, wy, win_w, win_h };
     let shadows = o.background || st.shadows_without_background;
-    let decor = look.decorate.map(|f| f(&geom)).unwrap_or_default();
+    let mut decor = look.decorate.map(|f| f(&geom)).unwrap_or_default();
+    decor.under += &looks::draw(&look.under, &geom);
+    decor.over += &looks::draw(&look.over, &geom);
 
     if o.background {
         s.push_str("<defs>");
@@ -293,7 +296,7 @@ pub fn png(o: &Options) -> Result<Vec<u8>, String> {
     let (pw, ph) = ((w * o.scale).ceil() as u32, (h * o.scale).ceil() as u32);
     let mut pixmap = resvg::tiny_skia::Pixmap::new(pw, ph).ok_or("image too large")?;
     let dark = o.theme.is_dark(o.dark);
-    if o.background && matches!(frames::look(o.theme, dark).background, Background::Dither) {
+    if o.background && matches!(frames::look(o.theme, dark)?.background, Background::Dither) {
         dither(&mut pixmap, o.theme, dark, o.scale);
     }
     resvg::render(&tree, resvg::tiny_skia::Transform::from_scale(o.scale, o.scale), &mut pixmap.as_mut());

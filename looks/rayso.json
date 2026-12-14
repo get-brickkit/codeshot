@@ -1,0 +1,44 @@
+{
+  "background": "gradient",
+  "window": {
+    "radius": 18,
+    "fill": { "dark": "rgba(0,0,0,0.75)", "light": "rgba(255,255,255,0.75)" },
+    "rings": [
+      [0.5, 1, { "dark": "rgba(255,255,255,0.3)", "light": "rgba(255,255,255,0.75)" }],
+      [1.25, 0.5, { "dark": "rgba(0,0,0,0.8)", "light": "rgba(0,0,0,0.1)" }]
+    ],
+    "shadows": [
+      [12, 10, 0, "rgba(0,0,0,0.06)"],
+      [41.8, 33.4, 0, "rgba(0,0,0,0.086)"],
+      [100, 80, 0, "rgba(0,0,0,0.12)"]
+    ],
+    "shadows_without_background": false
+  },
+  "bar": {
+    "height": 34,
+    "cy": 22,
+    "rule": null,
+    "dots": { "r": 7, "x": 23, "step": 23, "color": { "dark": "rgba(255,255,255,0.2)", "light": "rgba(0,0,0,0.2)" } }
+  },
+  "title": {
+    "mono": false,
+    "size": 12,
+    "spacing": 0.32,
+    "show": true,
+    "color": { "dark": "rgba(255,255,255,0.6)", "light": "rgba(0,0,0,0.6)" },
+    "x": null
+  },
+  "label": null,
+  "code": {
+    "size": 15,
+    "line": 22.5,
+    "pad": [16, 16, 21],
+    "highlight_bg": ["theme:--ray-highlight", { "dark": "rgba(255,255,255,0.08)", "light": "rgba(0,0,0,0.05)" }],
+    "highlight_bar": ["theme:--ray-highlight-border", "fg"],
+    "line_number": null,
+    "dim_others": null
+  },
+  "colors": {},
+  "under": [],
+  "over": []
+}

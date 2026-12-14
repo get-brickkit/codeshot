@@ -1,10 +1,12 @@
 //! How each theme's window looks. ray.so draws most themes in its DefaultFrame and gives each
 //! partner theme a frame of its own (app/(navigation)/(code)/components/frames/*); each of
-//! those is ported in a file here. `brick` is the brickkit.dev code window.
+//! those is ported in a file here. Looks written as data (`looks/*.json`, see looks.rs) come first:
+//! `rayso`, the brickkit.dev code window `brick`, and `vercel`.
 
 use crate::color::Rgba;
 use crate::theme::{Frame, Theme};
 use base64::Engine;
+use serde_json::Value;
 
 mod auth0;
 mod aws;
@@ -25,7 +27,6 @@ mod stripe;
 mod supabase;
 mod tailwind;
 mod triggerdev;
-mod vercel;
 
 /// The window's measurements and colors.
 pub struct Style {
@@ -126,14 +127,29 @@ pub struct Decor {
 pub struct Look {
     pub style: Style,
     pub background: Background,
+    /// Code-drawn decorations, for the frames not yet written as data.
     pub decorate: Option<fn(&Geom) -> Decor>,
+    /// Shapes of a look file, drawn under the window and over everything.
+    pub under: Vec<crate::looks::Shape>,
+    pub over: Vec<crate::looks::Shape>,
 }
 
-pub fn look(theme: &Theme, dark: bool) -> Look {
-    if theme.frame == Frame::Brick {
-        return brick(theme, dark);
+pub fn look(theme: &Theme, dark: bool) -> Result<Look, String> {
+    let id = if theme.frame == Frame::Brick { "brick" } else { theme.id.as_str() };
+    let has_data = crate::looks::has(id);
+    if let Some(look) = &theme.look {
+        let name = format!("{} (look)", theme.file.as_deref().unwrap_or(&theme.id));
+        // A look without `extends` builds on the look its theme would have had.
+        let mut look = look.clone();
+        if let Some(o) = look.as_object_mut() {
+            o.entry("extends").or_insert(Value::from(if has_data { id } else { "rayso" }));
+        }
+        return crate::looks::build(&name, look, theme, dark);
     }
-    match theme.id.as_str() {
+    if has_data {
+        return crate::looks::builtin(id, theme, dark);
+    }
+    Ok(match id {
         "auth0" => auth0::look(theme, dark),
         "aws" => aws::look(theme, dark),
         "browserbase" => browserbase::look(theme, dark),
@@ -152,98 +168,13 @@ pub fn look(theme: &Theme, dark: bool) -> Look {
         "supabase" => supabase::look(theme, dark),
         "tailwind" => tailwind::look(theme, dark),
         "triggerdev" => triggerdev::look(theme, dark),
-        "vercel" => vercel::look(theme, dark),
         _ => default::look(theme, dark),
-    }
+    })
 }
 
-/// ray.so's DefaultFrame: app/globals.css frame colors and DefaultFrame.module.css.
+/// ray.so's DefaultFrame (app/globals.css frame colors, DefaultFrame.module.css), which most frames build on.
 pub fn rayso(theme: &Theme, dark: bool) -> Look {
-    let fg = theme.foreground(dark);
-    let (bg, control, title, shadow_border, highlight_border) = if dark {
-        (Rgba::hex(0, 0, 0, 0.75), Rgba::hex(255, 255, 255, 0.2), Rgba::hex(255, 255, 255, 0.6), Rgba::hex(0, 0, 0, 0.8), Rgba::hex(255, 255, 255, 0.3))
-    } else {
-        (Rgba::hex(255, 255, 255, 0.75), Rgba::hex(0, 0, 0, 0.2), Rgba::hex(0, 0, 0, 0.6), Rgba::hex(0, 0, 0, 0.1), Rgba::hex(255, 255, 255, 0.75))
-    };
-    Look {
-        style: Style {
-            radius: 18.0,
-            font_size: 15.0,
-            line: 22.5,
-            bar: 34.0,
-            bar_cy: 22.0,
-            bar_rule: None,
-            dot_r: 7.0,
-            dot_x: 16.0 + 7.0,
-            dot_step: 14.0 + 9.0,
-            dot_color: control,
-            title_mono: false,
-            title_size: 12.0,
-            title_spacing: 0.32,
-            show_title: true,
-            title_color: title,
-            title_x: None,
-            pad_top: 16.0,
-            pad_x: 16.0,
-            pad_bottom: 21.0,
-            window: bg,
-            rings: vec![(0.5, 1.0, highlight_border), (1.25, 0.5, shadow_border)],
-            shadows: [(12.0, 10.0, 0.06), (41.8, 33.4, 0.086), (100.0, 80.0, 0.12)]
-                .map(|(dy, blur, a)| (dy, blur, 0.0, Rgba::hex(0, 0, 0, a)))
-                .to_vec(),
-            highlight_bg: theme
-                .color(dark, "--ray-highlight")
-                .unwrap_or(if dark { Rgba::hex(255, 255, 255, 0.08) } else { Rgba::hex(0, 0, 0, 0.05) }),
-            highlight_bar: theme.color(dark, "--ray-highlight-border").unwrap_or(fg),
-            line_number: None,
-            label: None,
-            dim_others: None,
-            shadows_without_background: false,
-        },
-        background: Background::Gradient,
-        decorate: None,
-    }
-}
-
-/// brickkit.dev: www/src/styles/app.css .demo-window, .demo-window-bar, .hero-window, .home-code pre.
-fn brick(theme: &Theme, dark: bool) -> Look {
-    let fg = theme.foreground(dark);
-    let var = |name: &str| theme.color(dark, name).unwrap_or(fg);
-    let (border, accent) = (var("--brick-border"), var("--brick-accent"));
-    Look {
-        style: Style {
-            radius: 0.0,
-            font_size: 13.0,
-            line: 13.0 * 1.7,
-            bar: 40.0,
-            bar_cy: 20.0,
-            bar_rule: Some(border),
-            dot_r: 5.0,
-            dot_x: 14.0 + 5.0,
-            dot_step: 10.0 + 7.0,
-            dot_color: border,
-            title_mono: true,
-            title_size: 12.0,
-            title_spacing: 0.0,
-            show_title: true,
-            title_color: var("--brick-muted"),
-            title_x: Some(14.0 + 3.0 * 10.0 + 3.0 * 7.0 + 8.0),
-            pad_top: 16.0,
-            pad_x: 20.0,
-            pad_bottom: 16.0,
-            window: var("--brick-card"),
-            rings: vec![(-0.5, 1.0, border)],
-            shadows: vec![(28.0, 64.0, -28.0, var("--brick-shadow"))],
-            highlight_bg: Rgba { a: 0.12, ..accent },
-            highlight_bar: accent,
-            line_number: None,
-            label: None,
-            dim_others: None,
-            shadows_without_background: false,
-        },
-        background: Background::Dither,
-        decorate: None,
-    }
+    crate::looks::builtin("rayso", theme, dark).unwrap_or_else(|e| panic!("{e}"))
 }
 
 /// An `<image>` of a built-in asset, stretched or tiled by `extra` attributes.

@@ -1,0 +1,21 @@
+{
+  "extends": "rayso",
+  "background": { "solid": { "dark": "#000000", "light": "#ffffff" } },
+  "window": { "radius": 0, "fill": "rgba(0,0,0,0)", "rings": [], "shadows": [] },
+  "bar": { "height": 0, "dots": { "r": 0 } },
+  "code": { "pad": [16, 16, 16] },
+  "colors": {
+    "line": { "dark": "#1a1a1a", "light": "#ebebeb" },
+    "bracket": { "dark": "#515356", "light": "#a8a8a8" }
+  },
+  "under": [
+    { "when": "background", "rect": { "x": "wx - 150", "y": "wy", "w": "max(1200, win_w + 300)", "h": 1, "fill": "line" } },
+    { "when": "background", "rect": { "x": "wx - 150", "y": "wy + win_h - 1", "w": "max(1200, win_w + 300)", "h": 1, "fill": "line" } },
+    { "when": "background", "rect": { "x": "wx", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line" } },
+    { "when": "background", "rect": { "x": "wx + win_w - 1", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line" } },
+    { "when": "background", "rect": { "x": "wx - 12", "y": "wy", "w": 25, "h": 1, "fill": "bracket" } },
+    { "when": "background", "rect": { "x": "wx", "y": "wy - 12", "w": 1, "h": 25, "fill": "bracket" } },
+    { "when": "background", "rect": { "x": "wx + win_w - 1 - 12", "y": "wy + win_h - 1", "w": 25, "h": 1, "fill": "bracket" } },
+    { "when": "background", "rect": { "x": "wx + win_w - 1", "y": "wy + win_h - 1 - 12", "w": 1, "h": 25, "fill": "bracket" } }
+  ]
+}
