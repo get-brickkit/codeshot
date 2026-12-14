@@ -1,7 +1,7 @@
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
 import { codeToTokens } from "shiki";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createCssVariablesTheme } from "./rayso-css-variables";
 import type { Theme } from "./themes";
 
@@ -41,10 +41,11 @@ export type Options = {
 // The same css-variables theme ray.so feeds Shiki, so token colors resolve from its theme data.
 const shikiTheme = createCssVariablesTheme({ name: "css-variables", variablePrefix: "--ray-", variableDefaults: {}, fontStyle: true });
 
-const modules = join(import.meta.dir, "../node_modules/@fontsource");
 const fontCache = new Map<string, ArrayBuffer>();
 async function fontFile(pkg: string, weight: number) {
-  const path = join(modules, pkg, "files", `${pkg}-latin-${weight}-normal.woff`);
+  // Resolve through the package so a hoisted install (deps beside codeshot, not inside it) works too.
+  const dir = dirname(Bun.resolveSync(`@fontsource/${pkg}/LICENSE`, import.meta.dir));
+  const path = join(dir, "files", `${pkg}-latin-${weight}-normal.woff`);
   if (!fontCache.has(path)) fontCache.set(path, await Bun.file(path).arrayBuffer());
   return fontCache.get(path)!;
 }
