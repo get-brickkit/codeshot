@@ -113,7 +113,8 @@ function ranges(text: string): [number, number][] {
 async function options(trim: boolean, s = state, lang = language()): Promise<Options> {
   const t = findTheme(s.theme) ?? THEMES[0]!;
   const dark = isDark(t, s.dark);
-  let code = trim ? s.code.trimEnd() : s.code;
+  // Tabs become two spaces before tokenizing, as the renderer measures them, so tokens land where the text is drawn.
+  let code = (trim ? s.code.trimEnd() : s.code).replace(/\t/g, "  ");
   if (s.mask) code = maskSecrets(code);
   const font = s.font === "theme" ? undefined : s.font;
   const extra = await prepareLook(t);

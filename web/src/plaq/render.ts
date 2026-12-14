@@ -1,5 +1,5 @@
 // Port of src/render.rs svg(): lays out a ray.so-style window as SVG. Sizes follow ray.so's CSS.
-// Text is drawn as <text> on the monospace grid (one cell per character, no ligatures, no kerning).
+// Text is drawn as <text> on the monospace grid (one cell per character, no kerning; calt and liga on unless ligatures is false).
 import { fill, parseColor, stop, stroke, type Rgba } from "./color";
 import { family, findFont, FONTS, fontMetrics, interMetrics, interWidth, type FontId } from "./fonts";
 import { draw, lookFor, type Look } from "./looks";

@@ -105,6 +105,7 @@ export function parse(src: string): Expr {
         if (name !== "max" && name !== "min" && name !== "sqrt") throw new Error(`unknown function "${name}"`);
         const args = [or()];
         while (eat(",")) args.push(or());
+        if (name === "sqrt" && args.length !== 1) throw new Error("sqrt takes one argument");
         if (!eat(")")) throw new Error(`missing ")" at ${i}`);
         return { k: "call", f: name, args };
       }
