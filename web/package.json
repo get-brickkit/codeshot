@@ -21,5 +21,8 @@
     "@astrojs/check": "^0.9.12",
     "opentype.js": "^2.0.2",
     "typescript": "^6"
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
   }
 }
