@@ -3,8 +3,8 @@ mod fonts;
 mod render;
 mod theme;
 
-use clap::Parser;
-use std::io::Read;
+use clap::{CommandFactory, Parser};
+use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -42,8 +42,11 @@ struct Cli {
     #[arg(long)]
     no_bg: bool,
     /// Show line numbers.
-    #[arg(short = 'n', long)]
+    #[arg(short = 'n', long, conflicts_with = "no_line_numbers")]
     line_numbers: bool,
+    /// Hide line numbers, for the ray.so partner themes that show them.
+    #[arg(long)]
+    no_line_numbers: bool,
     /// Highlight lines, e.g. 2,5-7.
     #[arg(long, value_parser = render::parse_ranges)]
     highlight: Option<Ranges>,
@@ -94,6 +97,12 @@ fn run(cli: Cli) -> Result<(), String> {
         return Ok(());
     }
 
+    // With nothing to read, show the help instead of waiting on a terminal.
+    if cli.md.is_none() && cli.input.is_none() && std::io::stdin().is_terminal() {
+        Cli::command().print_help().map_err(|e| e.to_string())?;
+        return Ok(());
+    }
+
     let theme = theme::find(&cli.theme).ok_or_else(|| format!("unknown theme \"{}\", run codeshot --themes", cli.theme))?;
     if let Some(f) = &cli.font {
         fonts::find(f).ok_or_else(|| format!("unknown font \"{f}\", run codeshot --fonts"))?;
@@ -109,7 +118,7 @@ fn run(cli: Cli) -> Result<(), String> {
             title,
             padding: cli.padding,
             background: !cli.no_bg,
-            line_numbers: cli.line_numbers.then_some(true),
+            line_numbers: if cli.line_numbers { Some(true) } else if cli.no_line_numbers { Some(false) } else { None },
             highlight,
             font: cli.font.as_deref(),
             scale: cli.scale,
@@ -162,20 +171,27 @@ struct Block<'a> {
     code: String,
 }
 
-/// Fenced blocks: ```lang key=value ...  then lines until a closing ```.
+/// A line that opens or closes a fence: its backtick count and the text after it.
+fn fence(line: &str) -> Option<(usize, &str)> {
+    let t = line.trim_start();
+    let n = t.chars().take_while(|&c| c == '`').count();
+    (n >= 3).then(|| (n, &t[n..]))
+}
+
+/// Fenced blocks: a run of three or more backticks with `lang key=value ...`, closed by a run at
+/// least as long, as CommonMark has it. An inner ``` inside a ```` block stays code.
 fn blocks(src: &str) -> Result<Vec<Block<'_>>, String> {
     let mut out = Vec::new();
     let mut lines = src.lines();
     while let Some(line) = lines.next() {
-        let Some(info) = line.trim_start().strip_prefix("```") else { continue };
-        let mut words = info.split_whitespace();
-        let lang = words.next().filter(|w| !w.contains('='));
+        let Some((open, info)) = fence(line) else { continue };
+        let lang = info.split_whitespace().next().filter(|w| !w.contains('='));
         let attrs: Vec<(&str, &str)> = info.split_whitespace().filter_map(|w| w.split_once('=')).collect();
         let attr = |k: &str| attrs.iter().find(|(key, _)| *key == k).map(|(_, v)| *v);
         let mut code = String::new();
         let mut closed = false;
         for l in lines.by_ref() {
-            if l.trim() == "```" {
+            if fence(l).is_some_and(|(n, rest)| n >= open && rest.trim().is_empty()) {
                 closed = true;
                 break;
             }
@@ -204,5 +220,7 @@ mod tests {
         assert_eq!(b[1].lang, Some("c++"));
         assert_eq!(b[2].lang, None);
         assert!(blocks("```ts\nnot closed").is_err());
+        let nested = blocks("````md\n```ts\nx\n```\n````\n").unwrap();
+        assert_eq!((nested.len(), nested[0].lang, nested[0].code.as_str()), (1, Some("md"), "```ts\nx\n```\n"));
     }
 }

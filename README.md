@@ -36,7 +36,7 @@ export const charge = billing.action({
 | `--dark`, `--light` | color mode, when the theme has both | theme's own |
 | `-p`, `--padding` | `16`, `32`, `64`, `128` | `64` |
 | `--no-bg` | transparent background | off |
-| `-n`, `--line-numbers` | | off |
+| `-n`, `--line-numbers`, `--no-line-numbers` | show or hide; some partner themes show them by default | theme's own |
 | `--highlight` | `2,5-7` | none |
 | `--font` | `codeshot --fonts` lists 9 | theme's own, else JetBrains Mono |
 | `--scale` | pixel ratio, up to 4 | `2` |
@@ -60,7 +60,7 @@ export const charge = billing.action({
 
 ## How it works
 
-[syntect](https://github.com/trishume/syntect) tokenizes the code with TextMate grammars. Each theme becomes a syntect theme through ray.so's own scope-to-color rules (`data/rayso-scopes.json`), so a keyword gets the color ray.so gives keywords. The window is laid out as SVG, with ray.so's sizes, and [resvg](https://github.com/linebender/resvg) turns it into a PNG. Text is drawn as glyph outlines read with `ttf-parser`, one per character on the monospace grid, so `===` stays three glyphs as ray.so shows it.
+[syntect](https://github.com/trishume/syntect) tokenizes the code with TextMate grammars. Each theme becomes a syntect theme through ray.so's own scope-to-color rules (`data/rayso-scopes.json`), so a keyword gets the color ray.so gives keywords. The window is laid out as SVG, with ray.so's sizes, and [resvg](https://github.com/linebender/resvg) turns it into a PNG. Text is drawn as glyph outlines read with `skrifa`, one per character on the monospace grid, so `===` stays three glyphs as ray.so shows it.
 
 ## Develop
 
