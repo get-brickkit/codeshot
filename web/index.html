@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>plaq: paste code, get an image</title>
+    <meta name="description" content="Paste code and copy a PNG in Brick's style or any ray.so theme. It renders in your browser, with the same pixels as the plaq CLI." />
+    <meta name="theme-color" content="#161615" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <canvas id="field" aria-hidden="true"></canvas>
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="plaq"><img src="/logo.svg" alt="" width="22" height="22" />plaq</a>
+        <h1>Paste code, get an image.</h1>
+        <p class="sub">Brick's style or any ray.so theme, rendered in your browser with the same pixels as the plaq CLI.</p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="bar" role="toolbar" aria-label="Image settings">
+        <label>Theme <select id="theme"></select></label>
+        <button id="mode" type="button" aria-pressed="true"></button>
+        <div class="seg" id="padding" role="group" aria-label="Padding"></div>
+        <label>Size
+          <select id="size">
+            <option value="auto">Auto</option>
+            <option value="x">X post (16:9)</option>
+            <option value="square">Square</option>
+          </select>
+        </label>
+        <label>Language <select id="lang"></select></label>
+        <label>Font <select id="font"></select></label>
+        <label class="check"><input id="lines" type="checkbox" /> Line numbers</label>
+        <input id="title" type="text" placeholder="Title" aria-label="Window title" maxlength="60" spellcheck="false" />
+        <span class="grow"></span>
+        <button id="mask" type="button" hidden aria-pressed="false">Mask secrets</button>
+        <button id="alt" type="button">Copy alt text</button>
+        <button id="all" type="button" hidden></button>
+        <button id="dl" type="button">Download</button>
+        <button id="copy" type="button" class="primary">Copy image</button>
+      </div>
+
+      <div id="stage" aria-live="polite">
+        <div id="fit"><div id="sheet"><canvas id="dither" aria-hidden="true"></canvas><div id="svg" aria-hidden="true"></div><textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Code"></textarea></div></div>
+      </div>
+      <p class="hint">Paste anywhere. With nothing selected, <kbd id="kbd">Ctrl C</kbd> copies the image.</p>
+      <noscript><p class="hint">plaq needs JavaScript to draw the image.</p></noscript>
+    </main>
+
+    <footer class="wrap foot">
+      <p>plaq by <a href="https://brickkit.dev">Brick</a>. Made by <a href="https://x.com/chandra_7852">Chandra Prakash</a>. Brick is a TypeScript backend framework.</p>
+      <p><a href="https://github.com/get-brickkit/plaq">GitHub</a> <button id="install" type="button" title="Copy"><code>cargo install --git https://github.com/get-brickkit/plaq</code></button></p>
+    </footer>
+    <div id="toast" role="status"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

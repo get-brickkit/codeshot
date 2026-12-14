@@ -1,0 +1,19 @@
+{
+  "name": "plaq-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "metrics": "node scripts/metrics.mjs"
+  },
+  "dependencies": {
+    "shiki": "^4.6.1"
+  },
+  "devDependencies": {
+    "opentype.js": "^2.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3"
+  }
+}

@@ -1,0 +1,338 @@
+import "./style.css";
+import { detectLanguage, tidy } from "./plaq/detect";
+import { ditherCells, paintDither } from "./plaq/dither";
+import { family, FONTS, loadFonts, findFont } from "./plaq/fonts";
+import { LANGS, tokenize } from "./plaq/highlight";
+import { lookId } from "./plaq/looks";
+import { hasSecrets, maskSecrets } from "./plaq/mask";
+import { toPng, SCALE } from "./plaq/raster";
+import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } from "./plaq/render";
+import { findTheme, isDark, modes, THEMES, type Theme } from "./plaq/theme";
+import { parseColor } from "./plaq/color";
+
+interface State {
+  code: string;
+  theme: string;
+  dark: boolean;
+  padding: number;
+  size: SizePreset;
+  lang: string; // "auto" or a language id
+  font: string; // "theme" or a font id
+  lines: boolean;
+  title: string;
+  mask: boolean;
+}
+interface Block { lang?: string; title?: string; code: string }
+
+const SAMPLE = `import { Effect } from "effect"
+
+// Every route is an Effect, so errors stay typed.
+export const getOrder = Brick.get("/orders/:id", (ctx) =>
+  Effect.gen(function* () {
+    const order = yield* Orders.find(ctx.params.id)
+    if (!order) return yield* Effect.fail(new NotFound({ id: ctx.params.id }))
+    return { id: order.id, total: order.total * 1.2, paid: true }
+  }),
+)`;
+
+const KEY = "plaq:v1";
+const DEFAULTS: State = { code: SAMPLE, theme: "brick", dark: true, padding: 64, size: "auto", lang: "auto", font: "theme", lines: false, title: "", mask: true };
+const state: State = (() => {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+  } catch {
+    return { ...DEFAULTS };
+  }
+})();
+let blocks: Block[] = [];
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const el = {
+  theme: $<HTMLSelectElement>("theme"), mode: $<HTMLButtonElement>("mode"), padding: $("padding"), size: $<HTMLSelectElement>("size"),
+  lang: $<HTMLSelectElement>("lang"), font: $<HTMLSelectElement>("font"), lines: $<HTMLInputElement>("lines"), title: $<HTMLInputElement>("title"),
+  mask: $<HTMLButtonElement>("mask"), alt: $<HTMLButtonElement>("alt"), all: $<HTMLButtonElement>("all"), dl: $<HTMLButtonElement>("dl"), copy: $<HTMLButtonElement>("copy"),
+  stage: $("stage"), fit: $("fit"), sheet: $("sheet"), svg: $("svg"), dither: $<HTMLCanvasElement>("dither"), code: $<HTMLTextAreaElement>("code"),
+  toast: $("toast"), kbd: $("kbd"), install: $("install"), field: $<HTMLCanvasElement>("field"),
+};
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const theme = (): Theme => findTheme(state.theme) ?? THEMES[0]!;
+const language = () => (state.lang === "auto" ? detectLanguage(state.code) : state.lang);
+
+/** The render options for the current state; `trim` drops trailing blank lines, as the CLI does. */
+async function options(trim: boolean, s = state, lang = language()): Promise<Options> {
+  const t = findTheme(s.theme) ?? THEMES[0]!;
+  const dark = isDark(t, s.dark);
+  let code = trim ? s.code.trimEnd() : s.code;
+  if (s.mask) code = maskSecrets(code);
+  const font = s.font === "theme" ? undefined : s.font;
+  await loadFonts(findFont(font ?? t.font));
+  return {
+    code, tokens: await tokenize(code, lang, t, dark), language: LANGS[lang]?.name ?? lang, theme: t, dark: s.dark, title: s.title || undefined,
+    padding: s.padding, background: true, lineNumbers: s.lines, font, size: s.size,
+  };
+}
+
+// ---- render -------------------------------------------------------------------------------
+
+let current: Rendered | null = null;
+let gen = 0;
+let pending = false;
+const schedule = () => {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    void render();
+  });
+};
+
+async function render() {
+  const mine = ++gen;
+  const editing = document.activeElement === el.code;
+  let r: Rendered;
+  try {
+    r = renderSvg(await options(!editing));
+  } catch (e) {
+    return toast(`Cannot draw this: ${(e as Error).message}`);
+  }
+  if (mine !== gen) return;
+  current = r;
+  el.svg.innerHTML = r.svg;
+  el.sheet.style.width = `${r.w}px`;
+  el.sheet.style.height = `${r.h}px`;
+  if (r.dither) {
+    const key = JSON.stringify([r.w, r.h, r.dither]);
+    if (el.dither.dataset.key !== key) {
+      el.dither.dataset.key = key;
+      el.dither.width = Math.ceil(r.w * SCALE);
+      el.dither.height = Math.ceil(r.h * SCALE);
+      paintDither(el.dither, r.dither, SCALE);
+    }
+  }
+  el.dither.hidden = !r.dither;
+  const c = r.code;
+  const s = el.code.style;
+  s.left = `${c.x}px`;
+  s.top = `${c.y}px`;
+  s.width = `${c.w + 60}px`;
+  s.height = `${c.h}px`;
+  s.font = `${c.size}px/${c.line}px ${family(c.font)}`;
+  s.letterSpacing = "0.1px";
+  s.caretColor = `rgb(${c.color.r} ${c.color.g} ${c.color.b})`;
+  s.setProperty("--sel", `rgb(${c.accent.r} ${c.accent.g} ${c.accent.b} / 0.35)`);
+  if (el.code.value !== state.code) el.code.value = state.code;
+  fit();
+}
+
+function fit() {
+  if (!current) return;
+  const k = Math.min(1, el.stage.clientWidth / current.w);
+  el.sheet.style.transform = `scale(${k})`;
+  el.fit.style.width = `${current.w * k}px`;
+  el.fit.style.height = `${current.h * k}px`;
+}
+new ResizeObserver(fit).observe(el.stage);
+
+// ---- controls -----------------------------------------------------------------------------
+
+const opt = (v: string, text: string) => Object.assign(document.createElement("option"), { value: v, textContent: text });
+const group = (label: string, items: Theme[]) => {
+  const g = document.createElement("optgroup");
+  g.label = label;
+  for (const t of items) g.append(opt(t.id, t.name));
+  return g;
+};
+const supported = THEMES.filter((t) => lookId(t));
+el.theme.append(
+  group("Brick", supported.filter((t) => t.frame === "brick")),
+  group("Partners", supported.filter((t) => t.partner)),
+  group("ray.so", supported.filter((t) => t.frame !== "brick" && !t.partner)),
+);
+el.lang.append(opt("auto", "Auto"), ...Object.entries(LANGS).map(([id, l]) => opt(id, l.name)));
+el.font.append(opt("theme", "Theme's"), ...FONTS.map((f) => opt(f, f.split("-").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" "))));
+for (const p of PADDINGS) el.padding.append(Object.assign(document.createElement("button"), { type: "button", textContent: String(p), value: String(p) }));
+
+function sync() {
+  const t = theme();
+  if (!supported.includes(t)) state.theme = "brick";
+  el.theme.value = state.theme;
+  const dark = isDark(theme(), state.dark);
+  el.mode.textContent = dark ? "Dark" : "Light";
+  el.mode.setAttribute("aria-pressed", String(dark));
+  el.mode.disabled = modes(theme()) < 2;
+  for (const b of el.padding.children as HTMLCollectionOf<HTMLButtonElement>) b.setAttribute("aria-pressed", String(+b.value === state.padding));
+  el.size.value = state.size;
+  el.lang.value = state.lang;
+  el.font.value = state.font;
+  el.lines.checked = state.lines;
+  el.title.value = state.title;
+  const secrets = hasSecrets(state.code);
+  el.mask.hidden = !secrets;
+  el.mask.setAttribute("aria-pressed", String(state.mask));
+  el.mask.textContent = state.mask ? "Secrets masked" : "Mask secrets";
+  el.all.hidden = blocks.length < 2;
+  el.all.textContent = `Download ${blocks.length} images`;
+  document.documentElement.dataset.lang = language();
+}
+function change() {
+  save();
+  sync();
+  schedule();
+}
+
+el.theme.onchange = () => ((state.theme = el.theme.value), change());
+el.mode.onclick = () => ((state.dark = !isDark(theme(), state.dark)), change());
+el.padding.onclick = (e) => {
+  const v = (e.target as HTMLButtonElement).value;
+  if (v) ((state.padding = +v), change());
+};
+el.size.onchange = () => ((state.size = el.size.value as SizePreset), change());
+el.lang.onchange = () => ((state.lang = el.lang.value), change());
+el.font.onchange = () => ((state.font = el.font.value), change());
+el.lines.onchange = () => ((state.lines = el.lines.checked), change());
+el.title.oninput = () => ((state.title = el.title.value), change());
+el.mask.onclick = () => ((state.mask = !state.mask), change());
+el.code.oninput = () => ((state.code = el.code.value), blocks = [], change());
+el.code.onblur = () => schedule();
+el.code.onfocus = () => schedule();
+el.code.onkeydown = (e) => {
+  if (e.key !== "Tab" || e.shiftKey) return;
+  e.preventDefault();
+  document.execCommand("insertText", false, "  ");
+};
+
+// ---- paste, copy, download ----------------------------------------------------------------
+
+/** Fenced blocks of a markdown text: ```lang title=x ... ``` */
+function fenced(md: string): Block[] {
+  const out: Block[] = [];
+  const re = /^(`{3,})[ \t]*([^\n`]*)\n([\s\S]*?)\n\1[ \t]*$/gm;
+  for (let m; (m = re.exec(md)); ) {
+    const info = (m[2] ?? "").trim().split(/\s+/);
+    const lang = info[0] && !info[0].includes("=") ? info[0].toLowerCase() : undefined;
+    const title = /title=("([^"]*)"|(\S+))/.exec(m[2] ?? "");
+    out.push({ lang, title: title?.[2] ?? title?.[3], code: m[3] ?? "" });
+  }
+  return out;
+}
+const ALIAS: Record<string, string> = { ts: "typescript", js: "javascript", sh: "bash", shell: "bash", zsh: "bash", py: "python", rs: "rust", yml: "yaml", md: "markdown", "c++": "cpp", "c#": "csharp", cs: "csharp", rb: "ruby", kt: "kotlin", tf: "hcl", terraform: "hcl", docker: "dockerfile", jsonc: "json", json5: "json" };
+const langId = (l?: string) => (l && (ALIAS[l] ?? l) in LANGS ? ALIAS[l] ?? l : undefined);
+
+function load(text: string) {
+  blocks = fenced(text);
+  const first = blocks[0];
+  state.code = tidy(first ? first.code : text);
+  if (first) {
+    state.lang = langId(first.lang) ?? "auto";
+    state.title = first.title ?? "";
+  } else if (state.lang !== "auto") state.lang = "auto";
+  change();
+  toast(blocks.length > 1 ? `${blocks.length} code blocks found` : `Rendered, ${LANGS[language()]?.name}`);
+}
+
+document.addEventListener("paste", (e) => {
+  const text = e.clipboardData?.getData("text/plain");
+  if (!text?.trim()) return;
+  // Inside the editor a paste is an edit, unless it replaces everything.
+  const t = e.target;
+  if (t === el.code && !(el.code.selectionStart === 0 && el.code.selectionEnd === el.code.value.length)) return;
+  if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement) return;
+  e.preventDefault();
+  el.code.blur();
+  load(text);
+});
+
+let toastTimer = 0;
+function toast(msg: string) {
+  el.toast.textContent = msg;
+  el.toast.dataset.show = "";
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => delete el.toast.dataset.show, 2200);
+}
+
+async function copyImage() {
+  try {
+    const png = options(true).then(toPng);
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    toast("Image copied");
+  } catch (e) {
+    toast(`Could not copy: ${(e as Error).message}`);
+  }
+}
+const stamp = () => (state.title || "code").replace(/[^\w.-]+/g, "-").replace(/\.[a-z0-9]+$/i, "");
+function save_(blob: Blob, name: string) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function download() {
+  try {
+    save_(await toPng(await options(true)), `${stamp()}.png`);
+    toast("Downloaded");
+  } catch (e) {
+    toast(`Could not export: ${(e as Error).message}`);
+  }
+}
+async function downloadAll() {
+  for (const [i, b] of blocks.entries()) {
+    const s = { ...state, code: tidy(b.code), title: b.title ?? "" };
+    const lang = langId(b.lang) ?? detectLanguage(s.code);
+    save_(await toPng(await options(true, s, lang)), `${String(i + 1).padStart(2, "0")}-${(b.title ?? "code").replace(/[^\w.-]+/g, "-")}.png`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  toast(`Downloaded ${blocks.length} images`);
+}
+async function copyAlt() {
+  const code = (state.mask ? maskSecrets(state.code) : state.code).trim();
+  const alt = code.length > 1000 ? `${code.slice(0, 999)}…` : code;
+  try {
+    await navigator.clipboard.writeText(alt);
+    toast(code.length > 1000 ? "Alt text copied, cut to 1000 characters" : "Alt text copied");
+  } catch (e) {
+    toast(`Could not copy: ${(e as Error).message}`);
+  }
+}
+
+el.copy.onclick = copyImage;
+el.dl.onclick = download;
+el.all.onclick = downloadAll;
+el.alt.onclick = copyAlt;
+el.install.onclick = () => navigator.clipboard.writeText("cargo install --git https://github.com/get-brickkit/plaq").then(() => toast("Install line copied"));
+
+const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+el.kbd.textContent = mac ? "⌘ C" : "Ctrl C";
+document.addEventListener("keydown", (e) => {
+  if (!(mac ? e.metaKey : e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "c" && !e.shiftKey) {
+    const a = document.activeElement;
+    const inField = a instanceof HTMLTextAreaElement || a instanceof HTMLInputElement ? a.selectionStart !== a.selectionEnd : false;
+    if (inField || window.getSelection()?.toString()) return;
+    e.preventDefault();
+    void copyImage();
+  } else if (k === "s") {
+    e.preventDefault();
+    void download();
+  }
+});
+
+// ---- the page's own dither ----------------------------------------------------------------
+
+function paintField() {
+  const parent = el.field.parentElement!;
+  const cols = Math.ceil(parent.clientWidth / 3);
+  const rows = Math.ceil(parent.clientHeight / 3);
+  const css = getComputedStyle(document.documentElement);
+  const bg = parseColor(css.getPropertyValue("--bg"))!;
+  const accent = parseColor(css.getPropertyValue("--accent"))!;
+  el.field.width = cols;
+  el.field.height = rows;
+  // Fade out toward the bottom so the tool sits on flat paper.
+  el.field.getContext("2d")!.putImageData(ditherCells(cols, rows, bg, accent, (x, y) => Math.exp(-(((y - 0.15) / 0.3) ** 2)) * (0.15 + 0.85 * x ** 1.4)), 0, 0);
+}
+new ResizeObserver(paintField).observe(el.field.parentElement!);
+
+sync();
+void render();
+document.fonts.ready.then(fit);
