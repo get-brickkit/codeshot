@@ -82,7 +82,15 @@ export function check(f: unknown): string | null {
   const o = f as Record<string, unknown>;
   if (typeof o.extends !== "string" || !BASES.some((t) => t.id === o.extends)) return `"extends" must name a built-in theme such as "candy"`;
   if (o.font !== undefined && !(FONTS as readonly string[]).includes(o.font as string)) return `unknown font "${String(o.font)}"`;
-  if (o.look !== undefined && (typeof o.look !== "object" || o.look === null || Array.isArray(o.look))) return '"look" must be an object';
+  const isObject = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
+  if (o.name !== undefined && typeof o.name !== "string") return '"name" must be a string';
+  if (o.look !== undefined && !isObject(o.look)) return '"look" must be an object';
+  if (o.background !== undefined && !isObject(o.background)) return '"background" must be an object with "from" and "to"';
+  if (o.syntax !== undefined && !isObject(o.syntax)) return '"syntax" must be an object with "dark" and "light"';
+  for (const m of ["dark", "light"] as const) {
+    const mode = (o.syntax as Record<string, unknown> | undefined)?.[m];
+    if (mode !== undefined && !isObject(mode)) return `"syntax.${m}" must be an object of colors`;
+  }
   const colors: unknown[] = [];
   const bg = o.background as Record<string, unknown> | undefined;
   if (bg) colors.push(bg.from, bg.to);
