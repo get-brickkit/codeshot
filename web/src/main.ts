@@ -1,6 +1,6 @@
 import "./style.css";
 import { detectLanguage, tidy } from "./plaq/detect";
-import { ditherCells, paintDither } from "./plaq/dither";
+import { paintDither } from "./plaq/dither";
 import { family, FONTS, loadFonts, findFont } from "./plaq/fonts";
 import { LANGS, tokenize } from "./plaq/highlight";
 import { prepareLook } from "./plaq/looks";
@@ -10,12 +10,11 @@ import { canFormat, formatCode } from "./plaq/format";
 import { decodeState, encodeState } from "./share";
 import "@ui-sdk/web/menu";
 import { renderSvg, PADDINGS, type Options, type Rendered, type SizePreset } from "./plaq/render";
-import { CUSTOM, findTheme, isDark, modes, themeKey, THEMES, type Theme } from "./plaq/theme";
-import { parseColor } from "./plaq/color";
+import { CUSTOM, findTheme, isDark, modes, themeColor, themeKey, THEMES, type Theme } from "./plaq/theme";
 import { mountSelect } from "./select";
 import { themeIcon } from "./logos";
 import { applyChrome } from "./chrome";
-import { CUSTOM_NEW, customs, entryOf, loadCustoms, newUid, upsert } from "./custom";
+import { customs, entryOf, loadCustoms, newUid, upsert } from "./custom";
 import { initEditor, onEditorMode, openEditor } from "./theme-editor";
 
 interface State {
@@ -29,6 +28,8 @@ interface State {
   lines: boolean | null; // null: the theme's own
   title: string;
   mask: boolean;
+  bg: boolean; // the background around the window
+  highlight: string; // lines to highlight, such as "2,5-7"
   scale: number; // export pixel ratio: 1, 2 or 4
 }
 interface Block { lang?: string; title?: string; code: string }
@@ -48,7 +49,7 @@ const SAMPLE = `export const ship = orders.action({
 });`;
 
 const KEY = "plaq:v1";
-const DEFAULTS: State = { code: SAMPLE, theme: "brick", dark: true, padding: 64, size: "auto", lang: "auto", font: "theme", lines: null, title: "", mask: true, scale: 2 };
+const DEFAULTS: State = { code: SAMPLE, theme: "brick", dark: true, padding: 64, size: "auto", lang: "auto", font: "theme", lines: null, title: "", mask: true, bg: true, highlight: "", scale: 2 };
 /** A saved or shared state, with anything that no longer fits (a removed theme, a bad padding) put back to the default. */
 function sanitize(v: Partial<State>): State {
   const s: State = { ...DEFAULTS, ...v };
@@ -63,6 +64,8 @@ function sanitize(v: Partial<State>): State {
   if (![1, 2, 4].includes(s.scale)) s.scale = DEFAULTS.scale;
   s.dark = bool(s.dark, true);
   s.mask = bool(s.mask, true);
+  s.bg = bool(s.bg, true);
+  s.highlight = typeof s.highlight === "string" ? s.highlight.slice(0, 40) : "";
   s.lines = s.lines === null ? null : bool(s.lines, false);
   return s;
 }
@@ -78,11 +81,11 @@ let blocks: Block[] = [];
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
-  mode: $<HTMLButtonElement>("mode"), edit: $<HTMLButtonElement>("edit-theme"), padding: $("padding"), 
+  mode: $("mode"), bg: $<HTMLInputElement>("bg"), hl: $<HTMLInputElement>("hl"), themes: $("themes"), themeSearch: $<HTMLInputElement>("theme-search"), scales: $("scales"), settings: $<HTMLButtonElement>("settings"), scrim: $("sheet-scrim"), inspector: $("inspector"), edit: $<HTMLButtonElement>("edit-theme"), padding: $("padding"), 
   lines: $<HTMLInputElement>("lines"), title: $<HTMLInputElement>("title"),
-  mask: $<HTMLButtonElement>("mask"), alt: $("alt"), all: $("all"), format: $<HTMLButtonElement>("format"), export: $<HTMLButtonElement>("export"), menu: $("menu"), scale: $("scale"),
+  mask: $<HTMLButtonElement>("mask"), alt: $<HTMLButtonElement>("alt"), all: $<HTMLButtonElement>("all"), format: $<HTMLButtonElement>("format"), export: $<HTMLButtonElement>("export"), menu: $("menu"), scale: $("scale"),
   stage: $("stage"), fit: $("fit"), sheet: $("sheet"), svg: $("svg"), dither: $<HTMLCanvasElement>("dither"), code: $<HTMLTextAreaElement>("code"),
-  toast: $("toast"), kbd: $("kbd"), install: $("install"), field: $<HTMLCanvasElement>("field"),
+  toast: $("toast"), kbd: $("kbd"), install: $("install"),
 };
 
 const save = () => {
@@ -95,6 +98,14 @@ const save = () => {
 const theme = (): Theme => findTheme(state.theme) ?? THEMES[0]!;
 const language = () => (state.lang === "auto" ? detectLanguage(state.code) : state.lang);
 
+/** "2,5-7" as [[2, 2], [5, 7]]; what does not read is left out. */
+function ranges(text: string): [number, number][] {
+  return text.split(",").flatMap((p) => {
+    const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(p);
+    return m ? [[+m[1]!, +(m[2] ?? m[1]!)] as [number, number]] : [];
+  });
+}
+
 /** The render options for the current state; `trim` drops trailing blank lines, as the CLI does. */
 async function options(trim: boolean, s = state, lang = language()): Promise<Options> {
   const t = findTheme(s.theme) ?? THEMES[0]!;
@@ -106,7 +117,7 @@ async function options(trim: boolean, s = state, lang = language()): Promise<Opt
   await Promise.all([findFont(font ?? t.font), ...extra].map(loadFonts));
   return {
     code, tokens: await tokenize(code, lang, t, dark), language: LANGS[lang]?.name ?? lang, theme: t, dark: s.dark, title: s.title || undefined,
-    padding: s.padding, background: true, lineNumbers: s.lines ?? undefined, font, size: s.size,
+    padding: s.padding, background: s.bg, highlight: ranges(s.highlight), lineNumbers: s.lines ?? undefined, font, size: s.size,
   };
 }
 
@@ -164,35 +175,22 @@ async function render() {
 
 function fit() {
   if (!current) return;
-  const k = Math.min(1, el.stage.clientWidth / current.w);
+  const m = 32;
+  const k = Math.max(0.05, Math.min(1, (el.stage.clientWidth - 2 * m) / current.w, (el.stage.clientHeight - 2 * m) / current.h));
   el.sheet.style.transform = `scale(${k})`;
-  el.fit.style.width = `${current.w * k}px`;
-  el.fit.style.height = `${current.h * k}px`;
+  Object.assign(el.fit.style, {
+    width: `${current.w * k}px`,
+    height: `${current.h * k}px`,
+    left: `${(el.stage.clientWidth - current.w * k) / 2}px`,
+    top: `${(el.stage.clientHeight - current.h * k) / 2}px`,
+  });
 }
 new ResizeObserver(fit).observe(el.stage);
 
 // ---- controls -----------------------------------------------------------------------------
 
-const items = (ts: Theme[]) => ts.map((t) => ({ value: themeKey(t), label: t.name, icon: themeIcon(t) }));
-const PLUS = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
-const themeGroups = () => [
-  { items: [{ value: CUSTOM_NEW, label: "New theme…", icon: PLUS }] },
-  { label: "Yours", items: items(CUSTOM) },
-  { label: "Brick", items: items(THEMES.filter((t) => t.frame === "brick")) },
-  { label: "Partners", items: items(THEMES.filter((t) => t.partner)) },
-  { label: "ray.so", items: items(THEMES.filter((t) => t.frame !== "brick" && !t.partner)) },
-].filter((g) => g.items.length);
-const onTheme = (v: string) => {
-  if (v === CUSTOM_NEW) {
-    select.theme.value = state.theme;
-    return openEditor(null, theme().id);
-  }
-  state.theme = v;
-  change();
-};
 const title = (f: string) => f.split("-").map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
 const select = {
-  theme: mountSelect($("theme"), "Theme", themeGroups(), onTheme),
   size: mountSelect($("size"), "Size", [{ items: [{ value: "auto", label: "Auto" }, { value: "x", label: "X post (16:9)" }, { value: "square", label: "Square" }] }],
     (v) => ((state.size = v as SizePreset), change())),
   lang: mountSelect($("lang"), "Language", [{ items: [{ value: "auto", label: "Auto" }] }, { items: Object.entries(LANGS).map(([id, l]) => ({ value: id, label: l.name })) }],
@@ -202,29 +200,76 @@ const select = {
 };
 for (const p of PADDINGS) el.padding.append(Object.assign(document.createElement("button"), { type: "button", textContent: String(p), value: String(p) }));
 
+// Theme tiles: the theme's background as a swatch, with a partner's logo or Brick's mark on it.
+const tile = (t: Theme) => {
+  const fg = themeColor(t, true, "--ray-foreground");
+  const color = fg ? `rgb(${fg.r} ${fg.g} ${fg.b})` : "#fff";
+  const icon = t.frame === "brick" || t.partner ? themeIcon(t) : "";
+  return `<button type="button" class="tile" data-key="${themeKey(t)}" data-name="${t.name.toLowerCase()}" aria-pressed="false" title="${t.name}"><span class="tile-art" style="background:linear-gradient(140deg,${t.background.from},${t.background.to});color:${color}">${icon}</span><span class="tile-name">${t.name}</span></button>`;
+};
+const NEW_TILE = `<button type="button" class="tile tile-new" data-new title="Make your own theme"><span class="tile-art"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="tile-name">New</span></button>`;
+function renderThemes() {
+  const groups: [string, Theme[]][] = [
+    ["Yours", CUSTOM],
+    ["Brick", THEMES.filter((t) => t.frame === "brick")],
+    ["Partners", THEMES.filter((t) => t.partner)],
+    ["ray.so", THEMES.filter((t) => t.frame !== "brick" && !t.partner)],
+  ];
+  el.themes.innerHTML =
+    groups.filter(([, ts]) => ts.length).map(([name, ts], i) => `<div class="tile-group"><h3>${name}</h3><div class="tiles">${ts.map(tile).join("")}${i === 0 && name === "Yours" ? NEW_TILE : ""}</div></div>`).join("") +
+    (CUSTOM.length ? "" : `<div class="tile-group"><div class="tiles">${NEW_TILE}</div></div>`);
+  el.themeSearch.placeholder = `Search ${THEMES.length + CUSTOM.length} themes`;
+  filterThemes();
+}
+function filterThemes() {
+  const q = el.themeSearch.value.trim().toLowerCase();
+  for (const g of el.themes.querySelectorAll<HTMLElement>(".tile-group")) {
+    let any = false;
+    for (const t of g.querySelectorAll<HTMLElement>(".tile")) {
+      const show = t.hasAttribute("data-new") ? !q : !q || (t.dataset.name ?? "").includes(q);
+      t.hidden = !show;
+      any ||= show;
+    }
+    g.hidden = !any;
+  }
+}
+el.themeSearch.oninput = filterThemes;
+el.themeSearch.onkeydown = (e) => {
+  if (e.key === "Enter") el.themes.querySelector<HTMLElement>(".tile:not([hidden]):not([data-new])")?.click();
+  else if (e.key === "Escape") ((el.themeSearch.value = ""), filterThemes());
+};
+el.themes.onclick = (e) => {
+  const t = (e.target as Element).closest<HTMLElement>(".tile");
+  if (!t) return;
+  if (t.hasAttribute("data-new")) return openEditor(null, theme().id);
+  state.theme = t.dataset.key!;
+  change();
+};
+
 let worn = "";
 function sync() {
   const t = theme();
   if (!findTheme(state.theme)) state.theme = "brick";
-  select.theme.value = state.theme;
   const dark = isDark(theme(), state.dark);
-  el.mode.textContent = dark ? "Dark" : "Light";
-  el.mode.setAttribute("aria-pressed", String(dark));
-  el.mode.disabled = modes(theme()) < 2;
+  for (const b of el.themes.querySelectorAll<HTMLElement>(".tile[data-key]")) b.setAttribute("aria-pressed", String(b.dataset.key === state.theme));
+  for (const b of el.mode.children as HTMLCollectionOf<HTMLButtonElement>) b.setAttribute("aria-pressed", String((b.value === "dark") === dark));
+  (el.mode.children[0] as HTMLButtonElement).disabled = (el.mode.children[1] as HTMLButtonElement).disabled = modes(theme()) < 2;
   for (const b of el.padding.children as HTMLCollectionOf<HTMLButtonElement>) b.setAttribute("aria-pressed", String(+b.value === state.padding));
   select.size.value = state.size;
   select.lang.value = state.lang;
   select.font.value = state.font;
   el.edit.hidden = !state.theme.startsWith("custom:");
   el.lines.checked = state.lines ?? !!theme().lineNumbers;
-  el.title.value = state.title;
+  el.bg.checked = state.bg;
+  if (document.activeElement !== el.title) el.title.value = state.title;
+  if (document.activeElement !== el.hl) el.hl.value = state.highlight;
   const secrets = hasSecrets(state.code);
   el.mask.hidden = !secrets;
   el.mask.setAttribute("aria-pressed", String(state.mask));
   el.mask.textContent = state.mask ? "Secrets masked" : "Mask secrets";
-  if (blocks.length < 2) el.all.remove();
-  else if (!el.all.isConnected) el.alt.after(el.all);
+  el.all.hidden = blocks.length < 2;
   el.all.textContent = `Download ${blocks.length} images`;
+  for (const b of el.scales.children as HTMLCollectionOf<HTMLButtonElement>) b.setAttribute("aria-pressed", String(+b.value === state.scale));
   if ((el.scale as unknown as { value: string }).value !== String(state.scale)) (el.scale as unknown as { value: string }).value = String(state.scale);
   el.format.disabled = !canFormat(language());
   document.documentElement.dataset.lang = language();
@@ -232,7 +277,6 @@ function sync() {
   if (wear !== worn) {
     worn = wear;
     applyChrome(theme(), state.dark);
-    paintField();
   }
 }
 function change() {
@@ -241,14 +285,25 @@ function change() {
   schedule();
 }
 
-el.mode.onclick = () => ((state.dark = !isDark(theme(), state.dark)), change());
+el.mode.onclick = (e) => {
+  const v = (e.target as HTMLButtonElement).value;
+  if (v) ((state.dark = v === "dark"), change());
+};
 el.padding.onclick = (e) => {
   const v = (e.target as HTMLButtonElement).value;
   if (v) ((state.padding = +v), change());
 };
+el.scales.onclick = (e) => {
+  const v = (e.target as HTMLButtonElement).value;
+  if (v) ((state.scale = +v), change());
+};
+el.bg.onchange = () => ((state.bg = el.bg.checked), change());
+el.hl.oninput = () => ((state.highlight = el.hl.value), change());
 el.lines.onchange = () => ((state.lines = el.lines.checked), change());
 el.title.oninput = () => ((state.title = el.title.value), change());
 el.mask.onclick = () => ((state.mask = !state.mask), change());
+el.alt.onclick = () => void copyAlt();
+el.all.onclick = () => void downloadAll();
 el.code.oninput = () => ((state.code = el.code.value), blocks = [], change());
 el.code.onblur = () => schedule();
 el.code.onfocus = () => schedule();
@@ -258,7 +313,16 @@ el.code.onkeydown = (e) => {
   document.execCommand("insertText", false, "  ");
 };
 
-const rebuildThemes = () => (select.theme = mountSelect($("theme"), "Theme", themeGroups(), onTheme));
+// The inspector is a bottom sheet on a narrow screen.
+const sheet = (open: boolean) => {
+  el.inspector.toggleAttribute("data-open", open);
+  el.scrim.hidden = !open;
+  el.settings.setAttribute("aria-expanded", String(open));
+};
+el.settings.onclick = () => sheet(!el.inspector.hasAttribute("data-open"));
+el.scrim.onclick = () => sheet(false);
+
+const rebuildThemes = () => renderThemes();
 el.edit.onclick = () => openEditor(state.theme, theme().id);
 initEditor({
   key: () => state.theme,
@@ -369,6 +433,23 @@ async function copyUrl() {
     toast(`Could not copy: ${(e as Error).message}`);
   }
 }
+/** Share on X: the image goes to the clipboard, and X's post box opens with the share link. X cannot take an image by URL. */
+async function shareOnX() {
+  // The window opens in the click's own turn, before the awaits, or the browser blocks it.
+  const win = window.open("about:blank", "_blank");
+  let copied = true;
+  try {
+    const png = options(true).then((o) => toPng(o, state.scale));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+  } catch {
+    copied = false;
+  }
+  const link = location.origin + location.pathname + (await encodeState({ ...state, custom: entryOf(state.theme) }));
+  const href = `https://x.com/intent/post?text=${encodeURIComponent("Made with plaq")}&url=${encodeURIComponent(link)}`;
+  if (win) win.location.href = href;
+  else window.open(href, "_blank");
+  toast(copied ? `Image copied, paste it into your post with ${mac ? "⌘" : "Ctrl"}V` : "Download the image and attach it");
+}
 async function format() {
   el.format.disabled = true;
   el.format.textContent = "Formatting…";
@@ -385,7 +466,7 @@ async function format() {
   }
 }
 
-const ACTIONS: Record<string, () => unknown> = { png: () => download("png"), svg: () => download("svg"), copy: copyImage, url: copyUrl, alt: copyAlt, all: downloadAll };
+const ACTIONS: Record<string, () => unknown> = { png: () => download("png"), svg: () => download("svg"), copy: copyImage, url: copyUrl, x: shareOnX };
 el.export.onclick = copyImage;
 el.format.onclick = format;
 el.menu.addEventListener("action", (e) => void ACTIONS[(e as CustomEvent<{ value: string }>).detail.value]?.());
@@ -422,21 +503,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// ---- the page's own dither ----------------------------------------------------------------
-
-function paintField() {
-  const parent = el.field.parentElement!;
-  const cols = Math.ceil(parent.clientWidth / 3);
-  const rows = Math.ceil(parent.clientHeight / 3);
-  const css = getComputedStyle(document.documentElement);
-  const bg = parseColor(css.getPropertyValue("--bg"))!;
-  const accent = parseColor(css.getPropertyValue("--accent"))!;
-  el.field.width = cols;
-  el.field.height = rows;
-  // Fade out toward the bottom so the tool sits on flat paper.
-  el.field.getContext("2d")!.putImageData(ditherCells(cols, rows, bg, accent, (x, y) => Math.exp(-(((y - 0.15) / 0.3) ** 2)) * (0.15 + 0.85 * x ** 1.4)), 0, 0);
-}
-new ResizeObserver(paintField).observe(el.field.parentElement!);
 // Colors glide between themes, but the first paint does not.
 requestAnimationFrame(() => requestAnimationFrame(() => (document.documentElement.dataset.ready = "")));
 
@@ -462,6 +528,7 @@ async function fromHash() {
 }
 window.addEventListener("hashchange", () => void fromHash());
 void fromHash().finally(() => {
+  renderThemes();
   sync();
   void render();
 });

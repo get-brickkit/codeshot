@@ -9,27 +9,26 @@
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
   </head>
   <body>
-    <header class="top">
-      <canvas id="field" aria-hidden="true"></canvas>
-      <div class="wrap">
-        <a class="brand" href="/" aria-label="plaq"><img src="/logo.svg" alt="" width="22" height="22" />plaq</a>
-        <h1>Paste code, get an image.</h1>
-        <p class="sub">Brick's style or any ray.so theme, rendered in your browser with the same pixels as the plaq CLI.</p>
-      </div>
-    </header>
-
-    <main class="wrap">
-      <div class="bar" role="toolbar" aria-label="Image settings">
-        <span class="field"><span class="field-label">Theme</span><span id="theme" class="w-theme"></span><button id="edit-theme" type="button" hidden>Edit</button></span>
-        <button id="mode" type="button" aria-pressed="true"></button>
-        <div class="seg" id="padding" role="group" aria-label="Padding"></div>
-        <span class="field"><span class="field-label">Size</span><span id="size" class="w-size"></span></span>
-        <span class="field"><span class="field-label">Language</span><span id="lang" class="w-lang"></span></span>
-        <span class="field"><span class="field-label">Font</span><span id="font" class="w-font"></span></span>
-        <label class="check"><input id="lines" type="checkbox" /> Line numbers</label>
-        <input id="title" type="text" placeholder="Title" aria-label="Window title" maxlength="60" spellcheck="false" />
+    <div class="app">
+      <header class="appbar">
+        <a class="brand" href="/" aria-label="plaq"><img src="/logo.svg" alt="" width="20" height="20" />plaq<span class="by">by Brick</span></a>
         <span class="grow"></span>
-        <button id="mask" type="button" hidden aria-pressed="false">Mask secrets</button>
+        <ui-dialog id="about-dialog">
+          <ui-dialog-trigger><button id="about" type="button" class="ghost">About</button></ui-dialog-trigger>
+          <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+          <ui-dialog-content hidden class="about">
+            <ui-dialog-title>plaq</ui-dialog-title>
+            <ui-dialog-description>Paste code, get an image. Brick's style or any ray.so theme, drawn in your browser with the same pixels as the plaq CLI.</ui-dialog-description>
+            <p class="about-label" id="install-label">Install the CLI</p>
+            <div class="install-line">
+              <code aria-labelledby="install-label">cargo install --git https://github.com/get-brickkit/plaq</code>
+              <button id="install" type="button" aria-label="Copy the install line">Copy</button>
+            </div>
+            <p class="about-links"><a href="https://github.com/get-brickkit/plaq">GitHub</a><a href="https://brickkit.dev">brickkit.dev</a><a href="https://x.com/chandra_7852">Chandra Prakash</a></p>
+            <ui-dialog-close><button type="button" class="about-close">Close</button></ui-dialog-close>
+          </ui-dialog-content>
+        </ui-dialog>
+        <button id="settings" type="button" class="only-small" aria-expanded="false" aria-controls="inspector">Settings</button>
         <button id="format" type="button" title="Format the code with Prettier">Format code</button>
         <span class="split">
           <button id="export" type="button" class="primary">Export image</button>
@@ -40,6 +39,7 @@
               <ui-menu-item value="svg" shortcut="mod+shift+s">Save SVG</ui-menu-item>
               <ui-menu-item value="copy" shortcut="mod+c">Copy image</ui-menu-item>
               <ui-menu-item value="url" shortcut="mod+shift+c">Copy URL</ui-menu-item>
+              <ui-menu-item value="x">Share on X</ui-menu-item>
               <ui-menu-separator></ui-menu-separator>
               <ui-menu-sub>
                 <ui-menu-sub-trigger>Size <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></ui-menu-sub-trigger>
@@ -51,25 +51,56 @@
                   </ui-menu-radio-group>
                 </ui-menu-sub-content>
               </ui-menu-sub>
-              <ui-menu-separator></ui-menu-separator>
-              <ui-menu-item id="alt" value="alt">Copy alt text</ui-menu-item>
-              <ui-menu-item id="all" value="all"></ui-menu-item>
             </ui-menu-content>
           </ui-menu>
         </span>
+      </header>
+
+      <div class="body">
+        <main id="stage" aria-live="polite">
+          <div id="fit"><div id="sheet"><canvas id="dither" aria-hidden="true"></canvas><div id="svg" aria-hidden="true"></div><textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Code"></textarea></div></div>
+          <p class="stage-hint">Paste code anywhere. <kbd id="kbd">Ctrl C</kbd> copies the image.</p>
+        </main>
+
+        <aside id="inspector" aria-label="Settings">
+          <section>
+            <h2>Theme</h2>
+            <input id="theme-search" type="text" placeholder="Search themes" aria-label="Search themes" autocomplete="off" spellcheck="false" />
+            <div id="themes"></div>
+            <button id="edit-theme" type="button" hidden>Edit this theme</button>
+          </section>
+          <section>
+            <h2>Appearance</h2>
+            <div class="row"><span>Mode</span><div class="seg" id="mode" role="group" aria-label="Mode"><button type="button" value="dark">Dark</button><button type="button" value="light">Light</button></div></div>
+            <div class="row"><span>Padding</span><div class="seg" id="padding" role="group" aria-label="Padding"></div></div>
+            <div class="row"><span>Size</span><span id="size" class="w-sel"></span></div>
+            <label class="row check"><span>Background</span><input id="bg" type="checkbox" role="switch" /></label>
+            <label class="row check"><span>Line numbers</span><input id="lines" type="checkbox" role="switch" /></label>
+          </section>
+          <section>
+            <h2>Code</h2>
+            <div class="row"><span>Language</span><span id="lang" class="w-sel"></span></div>
+            <div class="row"><span>Font</span><span id="font" class="w-sel"></span></div>
+            <label class="row"><span>Title</span><input id="title" type="text" placeholder="orders.ts" maxlength="60" spellcheck="false" /></label>
+            <label class="row"><span>Highlight</span><input id="hl" type="text" placeholder="2,5-7" maxlength="40" spellcheck="false" inputmode="numeric" /></label>
+            <button id="mask" type="button" hidden aria-pressed="false">Mask secrets</button>
+          </section>
+          <section>
+            <h2>Export</h2>
+            <div class="row"><span>Scale</span><div class="seg" id="scales" role="group" aria-label="Export scale"><button type="button" value="1">1x</button><button type="button" value="2">2x</button><button type="button" value="4">4x</button></div></div>
+            <button id="alt" type="button">Copy alt text</button>
+            <button id="all" type="button" hidden></button>
+          </section>
+        </aside>
       </div>
 
-      <div id="stage" aria-live="polite">
-        <div id="fit"><div id="sheet"><canvas id="dither" aria-hidden="true"></canvas><div id="svg" aria-hidden="true"></div><textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Code"></textarea></div></div>
-      </div>
-      <p class="hint">Paste anywhere. With nothing selected, <kbd id="kbd">Ctrl C</kbd> copies the image.</p>
-      <noscript><p class="hint">plaq needs JavaScript to draw the image.</p></noscript>
-    </main>
+      <footer class="foot">
+        <span>plaq by Brick</span>
+        <nav aria-label="Links"><a href="https://brickkit.dev">Brick is a TypeScript backend framework</a><a href="https://x.com/chandra_7852">Chandra Prakash</a><a href="https://github.com/get-brickkit/plaq">GitHub</a></nav>
+      </footer>
+    </div>
+    <div id="sheet-scrim" hidden></div>
 
-    <footer class="wrap foot">
-      <p>plaq by <a href="https://brickkit.dev">Brick</a>. Made by <a href="https://x.com/chandra_7852">Chandra Prakash</a>. Brick is a TypeScript backend framework.</p>
-      <p><a href="https://github.com/get-brickkit/plaq">GitHub</a> <button id="install" type="button" title="Copy"><code>cargo install --git https://github.com/get-brickkit/plaq</code></button></p>
-    </footer>
     <ui-drawer id="editor" side="right" modal="false" close-on-outside-press="false">
       <ui-drawer-content hidden class="editor" aria-label="Theme editor">
         <div class="ed-head">
@@ -87,6 +118,7 @@
       </ui-drawer-content>
     </ui-drawer>
     <div id="toast" role="status"></div>
+    <noscript><p class="noscript">plaq needs JavaScript to draw the image.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
