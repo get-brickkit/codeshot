@@ -1,0 +1,34 @@
+brick            Brick          dark/light brand
+vercel           Vercel         dark/light ray.so partner
+supabase         Supabase       dark/light ray.so partner
+tailwind         Tailwind       dark/light ray.so partner
+openai           OpenAI         dark/light ray.so partner
+mintlify         Mintlify       dark/light ray.so partner
+prisma           Prisma         dark/light ray.so partner
+clerk            Clerk          dark/light ray.so partner
+elevenlabs       ElevenLabs     dark/light ray.so partner
+resend           Resend         dark/light ray.so partner
+triggerdev       Trigger.dev    dark/light ray.so partner
+nuxt             Nuxt           dark/light ray.so partner
+browserbase      Browserbase    dark/light ray.so partner
+cloudflare       Cloudflare     dark/light ray.so partner
+gemini           Gemini         dark/light ray.so partner
+stripe           Stripe         dark       ray.so partner
+bitmap           Bitmap         dark/light ray.so
+noir             Noir           dark/light ray.so
+ice              Ice            dark/light ray.so
+sand             Sand           dark/light ray.so
+forest           Forest         dark/light ray.so
+mono             Mono           dark/light ray.so
+breeze           Breeze         dark/light ray.so
+candy            Candy          dark/light ray.so
+crimson          Crimson        dark/light ray.so
+falcon           Falcon         dark/light ray.so
+meadow           Meadow         dark/light ray.so
+midnight         Midnight       dark/light ray.so
+raindrop         Raindrop       dark/light ray.so
+sunset           Sunset         dark/light ray.so
+firecrawl        Firecrawl      dark/light ray.so partner
+aws              AWS            dark/light ray.so partner
+auth0            Auth0          dark/light ray.so partner
+e2b              E2B            dark       ray.so partner

@@ -1,0 +1,29 @@
+Render code to a PNG, in Brick's brand style or any ray.so theme
+
+Usage: plaq [OPTIONS] [INPUT]
+
+Arguments:
+  [INPUT]  Code file, or - for stdin
+
+Options:
+      --md <FILE>              Render every fenced code block of a markdown file, to <out>/01.png, 02.png, ...
+  -o, --out <OUT>              Output file, or folder with --md [default: code.png, or .]
+  -t, --title <TITLE>          Window title [default: the file name]
+  -l, --lang <LANG>            Language: a name or extension such as ts, tsx, bash, rust [default: from the extension, else ts]
+      --theme <THEME>          Theme id (see --themes) or the path of a theme file ending in .json [default: brick]
+      --dark                   Dark mode, when the theme has both
+      --light                  Light mode, when the theme has both
+  -p, --padding <PADDING>      Padding around the window: 16, 32, 64 or 128 [default: 64]
+      --no-bg                  Transparent background
+  -n, --line-numbers           Show line numbers
+      --no-line-numbers        Hide line numbers, for the ray.so partner themes that show them
+      --highlight <HIGHLIGHT>  Highlight lines, e.g. 2,5-7
+      --font <FONT>            Font id, see --fonts [default: the theme's, else jetbrains-mono]
+      --scale <SCALE>          Pixel ratio, up to 4 [default: 2]
+      --themes                 List themes
+      --fonts                  List fonts
+  -h, --help                   Print help
+  -V, --version                Print version
+
+In --md mode a block may set its own title and highlight:
+  ```ts title=orders.ts highlight=3-4

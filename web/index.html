@@ -13,21 +13,7 @@
       <header class="appbar">
         <a class="brand" href="/" aria-label="plaq"><img src="/logo.svg" alt="" width="20" height="20" />plaq<span class="by">by Brick</span></a>
         <span class="grow"></span>
-        <ui-dialog id="about-dialog">
-          <ui-dialog-trigger><button id="about" type="button" class="ghost">About</button></ui-dialog-trigger>
-          <ui-dialog-backdrop hidden></ui-dialog-backdrop>
-          <ui-dialog-content hidden class="about">
-            <ui-dialog-title>plaq</ui-dialog-title>
-            <ui-dialog-description>Paste code, get an image. Brick's style or any ray.so theme, drawn in your browser with the same pixels as the plaq CLI.</ui-dialog-description>
-            <p class="about-label" id="install-label">Install the CLI</p>
-            <div class="install-line">
-              <code aria-labelledby="install-label">cargo install --git https://github.com/get-brickkit/plaq</code>
-              <button id="install" type="button" aria-label="Copy the install line">Copy</button>
-            </div>
-            <p class="about-links"><a href="https://github.com/get-brickkit/plaq">GitHub</a><a href="https://brickkit.dev">brickkit.dev</a><a href="https://x.com/chandra_7852">Chandra Prakash</a></p>
-            <ui-dialog-close><button type="button" class="about-close">Close</button></ui-dialog-close>
-          </ui-dialog-content>
-        </ui-dialog>
+        <nav class="topnav" aria-label="Pages"><a class="navlink" href="/docs/">Docs</a><a class="navlink" href="/about/">About</a></nav>
         <button id="settings" type="button" class="only-small" aria-expanded="false" aria-controls="inspector">Settings</button>
         <button id="format" type="button" title="Format the code with Prettier">Format code</button>
         <span class="split">
@@ -95,8 +81,8 @@
       </div>
 
       <footer class="foot">
-        <span>plaq by Brick</span>
-        <nav aria-label="Links"><a href="https://brickkit.dev">Brick is a TypeScript backend framework</a><a href="https://x.com/chandra_7852">Chandra Prakash</a><a href="https://github.com/get-brickkit/plaq">GitHub</a></nav>
+        <a class="badge" href="https://brickkit.dev"><img src="/logo.svg" alt="" width="14" height="14" />Powered by Brick</a>
+        <nav aria-label="Links"><a href="/docs/">Docs</a><a href="/about/">About</a><a href="https://github.com/get-brickkit/plaq">GitHub</a></nav>
       </footer>
     </div>
     <div id="sheet-scrim" hidden></div>

@@ -262,3 +262,10 @@ ui-dialog-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); }
 }
 
 .appbar button { white-space: nowrap; }
+.topnav { display: flex; gap: 4px; }
+.navlink { padding: 6px 10px; border-radius: 4px; color: var(--muted); text-decoration: none; font-size: 13px; }
+.navlink:hover { color: var(--ink); }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font: 400 12px/1.4 var(--sans); text-decoration: none; transition: border-color 120ms, color 120ms; }
+.badge:hover { color: var(--ink); border-color: var(--muted); text-decoration: none !important; }
+.badge img { display: block; }
+@media (max-width: 560px) { .app .topnav { display: none; } }
