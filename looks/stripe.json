@@ -1,0 +1,132 @@
+{
+  "extends": "rayso",
+  "background": {"solid": "#0a2540"},
+  "window": {
+    "radius": 8,
+    "fill": "rgba(0,0,0,0)",
+    "rings": [],
+    "shadows": [[50, 100, -20, "rgba(50,50,93,0.25)"], [30, 60, -30, "rgba(0,0,0,0.3)"]]
+  },
+  "bar": {"height": 0, "dots": {"r": 0}},
+  "title": {"show": false},
+  "code": {"pad": [17, 17, 17], "line_number": "#55718d"},
+  "under": [
+    {
+      "when": "background",
+      "group": {
+        "transform": "translate({w} {0.6 * h}) matrix(1 -0.10510424 0 1 0 0)",
+        "children": [
+          {"rect": {"x": "-w", "y": 0, "w": "w", "h": "0.4 * h", "fill": "hsl(213.69, 52%, 97.828%)"}},
+          {
+            "path": {
+              "d": "M{wx - w + win_w * 0 + 0.5} 0v{0.4 * h}",
+              "stroke": "rgba(66,71,112,0.15)",
+              "stroke_width": 1
+            }
+          },
+          {
+            "path": {
+              "d": "M{wx - w + win_w * 0.25 + 0.5} 0v{0.4 * h}",
+              "stroke": "rgba(66,71,112,0.15)",
+              "stroke_width": 1,
+              "dash": [3, 3]
+            }
+          },
+          {
+            "path": {
+              "d": "M{wx - w + win_w * 0.5 + 0.5} 0v{0.4 * h}",
+              "stroke": "rgba(66,71,112,0.15)",
+              "stroke_width": 1,
+              "dash": [3, 3]
+            }
+          },
+          {
+            "path": {
+              "d": "M{wx - w + win_w * 0.75 + 0.5} 0v{0.4 * h}",
+              "stroke": "rgba(66,71,112,0.15)",
+              "stroke_width": 1,
+              "dash": [3, 3]
+            }
+          },
+          {
+            "path": {
+              "d": "M{wx - w + win_w - 1 + 0.5} 0v{0.4 * h}",
+              "stroke": "rgba(66,71,112,0.15)",
+              "stroke_width": 1
+            }
+          },
+          {
+            "rect": {
+              "x": "wx - w + win_w * 0.75 - 50 + 0",
+              "y": "(h < 240) * -49 + (h >= 240) * (0.4 * h - 65 - 50) + 0",
+              "w": 500,
+              "h": 50,
+              "fill": "rgb(17,239,227)"
+            }
+          },
+          {
+            "rect": {
+              "x": "wx - w + win_w * 0.75 - 50 + 50",
+              "y": "(h < 240) * -49 + (h >= 240) * (0.4 * h - 65 - 50) + 50",
+              "w": 500,
+              "h": 32,
+              "fill": "rgb(153,102,255)"
+            }
+          },
+          {
+            "rect": {
+              "x": "wx - w + win_w * 0.75 - 50 + 50",
+              "y": "(h < 240) * -49 + (h >= 240) * (0.4 * h - 65 - 50) + 32",
+              "w": 500,
+              "h": 18,
+              "fill": "hsl(221.1, 99.822%, 44.876%)"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "path": {"d": "M{wx + win_w * 0 + 0.5} 0v{h}", "stroke": "rgba(255,255,255,0.1)", "stroke_width": 1},
+      "when": "background"
+    },
+    {
+      "path": {
+        "d": "M{wx + win_w * 0.25 + 0.5} 0v{h}",
+        "stroke": "rgba(255,255,255,0.1)",
+        "stroke_width": 1,
+        "dash": [3, 3]
+      },
+      "when": "background"
+    },
+    {
+      "path": {
+        "d": "M{wx + win_w * 0.5 + 0.5} 0v{h}",
+        "stroke": "rgba(255,255,255,0.1)",
+        "stroke_width": 1,
+        "dash": [3, 3]
+      },
+      "when": "background"
+    },
+    {
+      "path": {
+        "d": "M{wx + win_w * 0.75 + 0.5} 0v{h}",
+        "stroke": "rgba(255,255,255,0.1)",
+        "stroke_width": 1,
+        "dash": [3, 3]
+      },
+      "when": "background"
+    },
+    {
+      "path": {"d": "M{wx + win_w - 1 + 0.5} 0v{h}", "stroke": "rgba(255,255,255,0.1)", "stroke_width": 1},
+      "when": "background"
+    },
+    {
+      "when": "background",
+      "rect": {"x": "wx", "y": "wy", "w": "win_w", "h": "win_h", "fill": "#0c2e4e", "r": 8}
+    },
+    {
+      "when": "background",
+      "rect": {"x": "wx + 0.5", "y": "wy + 0.5", "w": "win_w - 1", "h": "win_h - 1", "r": 7.5, "stroke": "#0f395e"}
+    }
+  ]
+}

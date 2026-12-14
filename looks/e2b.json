@@ -1,0 +1,15 @@
+{
+  "extends": "rayso",
+  "background": {"solid": "#000"},
+  "window": {"radius": 8, "fill": "#0a0a0a", "rings": [[-0.25, 0.5, "#1f1f1f"]], "shadows": []},
+  "bar": {"height": 40.5, "cy": 20.5, "rule": "#1f1f1f", "dots": {"r": 0}},
+  "title": {"size": 14, "spacing": 0, "color": "#f4f4f4", "x": 16.5},
+  "label": {"size": 14, "inset": 16.5, "cy": 20.5, "color": "#8a8a8a"},
+  "code": {"pad": [16, 16.5, 16.5], "line_number": {"dark": "rgba(255,255,255,0.2)", "light": "rgba(0,0,0,0.2)"}},
+  "under": [
+    {
+      "when": "background",
+      "image": {"asset": "e2b-rocks.svg", "x": "(w - 960) / 2", "y": 0, "w": 960, "h": 540}
+    }
+  ]
+}

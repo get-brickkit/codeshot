@@ -63,9 +63,9 @@ export const charge = billing.action({
 }
 ```
 
-The optional `look` is the window's design, in the format of the files in `looks/`. A look can `extends` a built-in look (`rayso`, `brick` or `vercel`); without it, the look builds on the one the theme already has, or on `rayso`. Objects merge key by key and arrays replace. A look sets `background`, `window`, `bar`, `title`, `label`, `code` and `colors`, and lists `under` and `over` shapes (`rect` and `circle`) that are drawn below the window and above everything. Numbers in a shape are a number or an expression such as `max(1200, win_w + 300)`. Look at `looks/vercel.json` for an example. A mistake names the file and the expression.
+The optional `look` is the window's design, in the format of the files in `looks/`. A look can `extends` any built-in look (a file of `looks/`, such as `rayso`, `brick` or `vercel`); without it, the look builds on the one the theme already has, or on `rayso`. Objects merge key by key and arrays replace. A look sets `background`, `window`, `bar`, `title`, `label`, `code` and `colors`, and lists `under` and `over` shapes (`rect`, `circle`, `path`, `image`, `text` and `group`) that are drawn below the window and above everything. `looks/FORMAT.md` is the full reference. Numbers in a shape are a number or an expression such as `max(1200, win_w + 300)`. Look at `looks/vercel.json` for an example. A mistake names the file and the expression.
 
-Three looks are data so far: `rayso` (the default window of the ray.so themes), `brick` and `vercel`. The other partner frames are still Rust in `src/frames`.
+Every look is data: `rayso` is the default window of the ray.so themes, and each partner theme has a file of its own in `looks/`.
 
 ## Config file
 

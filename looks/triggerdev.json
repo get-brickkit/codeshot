@@ -1,0 +1,102 @@
+{
+  "extends": "rayso",
+  "background": {"solid": {"dark": "#121317", "light": "#fafafa"}},
+  "window": {"radius": 0, "fill": {"dark": "#121317", "light": "#f8f8f8"}, "rings": [], "shadows": []},
+  "bar": {"height": 40, "cy": 20, "rule": {"dark": null, "light": "#e5e5e5"}, "dots": {"r": 0}},
+  "title": {"mono": true, "size": 14, "spacing": 0, "color": {"dark": "#b5b8c0", "light": "#171717"}, "x": 16},
+  "label": {"font": "geist-mono", "size": 14, "inset": 16, "cy": 20, "color": {"dark": "#5f6570", "light": "#707070"}},
+  "code": {"pad": [16, 16, 16]},
+  "colors": {"line": {"dark": "#272a2e", "light": "#d9d7d7"}},
+  "under": [
+    {
+      "when": "background",
+      "group": {
+        "opacity": {"dark": 1, "light": 0.1},
+        "mask": {
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": "w",
+            "h": "h * 0.6",
+            "fill": {
+              "radial": {
+                "center": ["w / 2", 0],
+                "radius": [
+                  "sqrt((w / 2) * (w / 2) + h * 0.6 * (h * 0.6))",
+                  "sqrt((w / 2) * (w / 2) + h * 0.6 * (h * 0.6))"
+                ],
+                "stops": [[0.2, "#fff"], [0.8, "#000"]]
+              }
+            }
+          }
+        },
+        "children": [
+          {
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": "w",
+              "h": "h * 0.6",
+              "fill": {"pattern": {"x": 0, "y": 0, "w": 64, "h": 64, "asset": "triggerdev-pattern.svg"}}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "when": "background",
+      "group": {
+        "opacity": {"dark": 1, "light": 0.1},
+        "mask": {
+          "rect": {
+            "x": 0,
+            "y": "h - h * 0.6",
+            "w": "w",
+            "h": "h * 0.6",
+            "fill": {
+              "radial": {
+                "center": ["w / 2", "h"],
+                "radius": [
+                  "sqrt((w / 2) * (w / 2) + h * 0.6 * (h * 0.6))",
+                  "sqrt((w / 2) * (w / 2) + h * 0.6 * (h * 0.6))"
+                ],
+                "stops": [[0.2, "#fff"], [0.8, "#000"]]
+              }
+            }
+          }
+        },
+        "children": [
+          {
+            "rect": {
+              "x": 0,
+              "y": "h - h * 0.6",
+              "w": "w",
+              "h": "h * 0.6",
+              "fill": {"pattern": {"x": 0, "y": "h - h * 0.6", "w": 64, "h": 64, "asset": "triggerdev-pattern.svg"}}
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "over": [
+    {
+      "when": "background",
+      "rect": {"x": "wx - 150", "y": "wy", "w": "max(1200, win_w + 300)", "h": 1, "fill": "line"}
+    },
+    {
+      "when": "background",
+      "rect": {"x": "wx - 150", "y": "wy + win_h - 1", "w": "max(1200, win_w + 300)", "h": 1, "fill": "line"}
+    },
+    {"when": "background", "rect": {"x": "wx", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line"}},
+    {
+      "when": "background",
+      "rect": {"x": "wx + win_w - 1", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line"}
+    },
+    {"when": "dark", "rect": {"x": "wx", "y": "wy", "w": "win_w", "h": 40, "fill": "rgba(255,255,255,0.02)"}},
+    {
+      "when": "1 - dark",
+      "rect": {"x": "wx", "y": "wy + 40", "w": "win_w", "h": "win_h - 40", "fill": "rgba(0,0,0,0.012)"}
+    }
+  ]
+}

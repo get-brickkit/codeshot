@@ -1,0 +1,43 @@
+{
+  "extends": "rayso",
+  "background": "none",
+  "window": {
+    "radius": 8,
+    "fill": {"dark": "#232b41", "light": "#fff"},
+    "rings": [[-0.25, 0.5, {"dark": "rgba(255,255,255,0.1)", "light": "rgba(0,0,0,0.1)"}]],
+    "shadows": {
+      "dark": [
+        [100, 89, 0, "rgba(0,0,0,0.07)"],
+        [41.778, 37.182, 0, "rgba(0,0,0,0.05)"],
+        [22.336, 19.879, 0, "rgba(0,0,0,0.04)"],
+        [12.522, 11.144, 0, "rgba(0,0,0,0.04)"],
+        [6.65, 5.919, 0, "rgba(0,0,0,0.03)"],
+        [2.767, 2.463, 0, "rgba(0,0,0,0.02)"]
+      ],
+      "light": [
+        [73, 83, 0, "rgba(0,0,0,0.03)"],
+        [4.855, 5.52, 0, "rgba(0,0,0,0.01)"],
+        [2.02, 2.297, 0, "rgba(0,0,0,0.01)"]
+      ]
+    },
+    "shadows_without_background": true
+  },
+  "bar": {"height": 0, "dots": {"r": 0}},
+  "code": {
+    "pad": [16.5, 16.5, 16.5],
+    "line_number": {"dark": "rgba(255,255,255,0.2)", "light": "#acacbe"},
+    "dim_others": 0.5
+  },
+  "under": [
+    {
+      "when": "background",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": "w",
+        "h": "h",
+        "fill": {"dark": "#121a29", "light": {"linear": {"angle": 238, "stops": [[0, "#f1f0f4"], [1, "#f8f8fd"]]}}}
+      }
+    }
+  ]
+}

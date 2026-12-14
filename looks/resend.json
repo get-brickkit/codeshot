@@ -1,0 +1,27 @@
+{
+  "extends": "rayso",
+  "background": "none",
+  "window": {
+    "radius": 8,
+    "fill": {"dark": "rgba(0,0,0,0.88)", "light": "rgba(255,255,255,0.72)"},
+    "rings": [[-0.25, 0.5, "rgba(61,61,61,0.13)"]],
+    "shadows": []
+  },
+  "bar": {"height": 40.5, "cy": 20, "rule": "rgba(61,61,61,0.13)", "dots": {"r": 0}},
+  "title": {"size": 14, "spacing": 0, "color": {"dark": "#fafafa", "light": "#000"}, "x": 16.5},
+  "label": {"size": 14, "inset": 16.5, "cy": 20, "color": "#898989"},
+  "code": {"pad": [16, 16, 16.5]},
+  "under": [
+    {
+      "when": "background",
+      "image": {
+        "asset": {"dark": "resend-resend-pattern-dark.webp", "light": "resend-resend-pattern-light.webp"},
+        "x": 0,
+        "y": 0,
+        "w": "w",
+        "h": "h",
+        "fit": "cover"
+      }
+    }
+  ]
+}

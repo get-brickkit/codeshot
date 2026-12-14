@@ -1,4 +1,5 @@
 //! The numbers in a look file: a number, or a string such as "max(1200, win_w + 300)".
+//! Also templates: text with `{expression}` holes, for path data and transforms.
 //! Evaluated in f32, as the layout is, so a look draws the same pixels as the Rust it replaced.
 
 use crate::frames::Geom;
@@ -31,8 +32,14 @@ pub enum Expr {
     Var(&'static str),
     Neg(Box<Expr>),
     Bin(Op, Box<Expr>, Box<Expr>),
-    /// max when true, min when false.
-    Call(bool, Vec<Expr>),
+    Call(Func, Vec<Expr>),
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Func {
+    Max,
+    Min,
+    Sqrt,
 }
 
 impl<'de> Deserialize<'de> for Expr {
@@ -91,11 +98,42 @@ impl Expr {
                     Op::Or => flag(a != 0.0 || b != 0.0),
                 }
             }
-            Expr::Call(max, args) => {
-                let vals = args.iter().map(|a| a.eval(g));
-                (if *max { vals.reduce(f32::max) } else { vals.reduce(f32::min) }).unwrap_or(0.0)
+            Expr::Call(f, args) => {
+                let mut vals = args.iter().map(|a| a.eval(g));
+                match f {
+                    Func::Max => vals.reduce(f32::max),
+                    Func::Min => vals.reduce(f32::min),
+                    Func::Sqrt => vals.next().map(f32::sqrt),
+                }
+                .unwrap_or(0.0)
             }
         }
+    }
+}
+
+/// Text with `{expression}` holes, such as "M{wx} {wy + 40}V0".
+#[derive(Debug, Clone)]
+pub struct Template(Vec<(String, Option<Expr>)>);
+
+impl<'de> Deserialize<'de> for Template {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let src = String::deserialize(d)?;
+        let mut parts = Vec::new();
+        let mut rest = src.as_str();
+        while let Some((lit, after)) = rest.split_once('{') {
+            let (ex, tail) = after.split_once('}').ok_or_else(|| D::Error::custom(format!("template \"{src}\": missing \"}}\"")))?;
+            let e = parse(ex).map_err(|e| D::Error::custom(format!("template \"{src}\": expression \"{ex}\": {e}")))?;
+            parts.push((lit.to_string(), Some(e)));
+            rest = tail;
+        }
+        parts.push((rest.to_string(), None));
+        Ok(Template(parts))
+    }
+}
+
+impl Template {
+    pub fn eval(&self, g: &Geom) -> String {
+        self.0.iter().fold(String::new(), |s, (lit, e)| format!("{s}{lit}{}", e.as_ref().map_or(String::new(), |e| e.eval(g).to_string())))
     }
 }
 
@@ -187,16 +225,20 @@ impl Parser<'_> {
                 take(self, |c| c.is_ascii_alphanumeric() || *c == b'_');
                 let name = std::str::from_utf8(&self.s[start..self.i]).unwrap_or_default();
                 if self.eat("(") {
-                    let max = match name {
-                        "max" => true,
-                        "min" => false,
+                    let f = match name {
+                        "max" => Func::Max,
+                        "min" => Func::Min,
+                        "sqrt" => Func::Sqrt,
                         _ => return Err(format!("unknown function \"{name}\"")),
                     };
                     let mut args = vec![self.or()?];
                     while self.eat(",") {
                         args.push(self.or()?);
                     }
-                    return if self.eat(")") { Ok(Expr::Call(max, args)) } else { Err(format!("missing \")\" at {}", self.i)) };
+                    if matches!(f, Func::Sqrt) && args.len() != 1 {
+                        return Err("sqrt takes one argument".into());
+                    }
+                    return if self.eat(")") { Ok(Expr::Call(f, args)) } else { Err(format!("missing \")\" at {}", self.i)) };
                 }
                 VARS.iter().find(|v| **v == name).map(|v| Expr::Var(v)).ok_or_else(|| format!("unknown variable \"{name}\""))
             }
@@ -238,6 +280,7 @@ mod tests {
     fn functions_and_variables() {
         assert_eq!(ev("max(1200, win_w + 300)"), 1200.0);
         assert_eq!(ev("max(1, 5, 3)"), 5.0);
+        assert_eq!(ev("sqrt(2 * 8)"), 4.0);
         assert_eq!(ev("min(4, 2 + 1)"), 3.0);
         assert_eq!(ev("wx + win_w - 1"), 435.0);
         assert_eq!(ev("dark + background"), 1.0);
@@ -245,8 +288,16 @@ mod tests {
     }
 
     #[test]
+    fn templates_fill_their_holes() {
+        let t: Template = serde_json::from_str(r#""M{wx} {wy + 0.5}V0Z""#).unwrap();
+        assert_eq!(t.eval(&geom()), "M64 64.5V0Z");
+        assert!(serde_json::from_str::<Template>(r#""M{nope}""#).is_err());
+        assert!(serde_json::from_str::<Template>(r#""M{wx""#).is_err());
+    }
+
+    #[test]
     fn bad_input_is_an_error() {
-        for bad in ["", "1 +", "foo", "max(", "sqrt(2)", "(1", "1 2", "2 = 2", "win_x * 2"] {
+        for bad in ["", "1 +", "foo", "max(", "sqrt(2, 3)", "cos(1)", "(1", "1 2", "2 = 2", "win_x * 2"] {
             assert!(parse(bad).is_err(), "{bad}");
         }
         assert!(parse("win_x").unwrap_err().contains("win_x"));

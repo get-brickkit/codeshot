@@ -1,0 +1,59 @@
+{
+  "extends": "rayso",
+  "background": {"solid": {"dark": "#222222", "light": "#f9f9f9"}},
+  "window": {
+    "radius": 8,
+    "fill": {"dark": "#191919", "light": "#ffffff"},
+    "rings": {
+      "dark": [[3, 6, "rgba(0,0,0,0.08)"], [0.5, 1, "rgba(0,0,0,0.35)"], [-1.5, 3, "#111111"]],
+      "light": [[4, 8, "rgba(0,0,0,0.02)"], [0.5, 1, "rgba(0,0,0,0.04)"], [-1.5, 3, "#f8f8f8"]]
+    },
+    "shadows": {
+      "dark": [
+        [72, 29, 0, "rgba(0,0,0,0.02)"],
+        [41, 24, 0, "rgba(0,0,0,0.07)"],
+        [18, 18, 0, "rgba(0,0,0,0.11)"],
+        [5, 10, 0, "rgba(0,0,0,0.13)"]
+      ],
+      "light": [
+        [72, 29, 0, "rgba(0,0,0,0.01)"],
+        [41, 24, 0, "rgba(0,0,0,0.02)"],
+        [18, 18, 0, "rgba(0,0,0,0.04)"],
+        [5, 10, 0, "rgba(0,0,0,0.04)"]
+      ]
+    },
+    "shadows_without_background": true
+  },
+  "bar": {"height": 0, "dots": {"r": 0}},
+  "code": {"pad": [17, 19, 19], "line_number": {"dark": "#484848", "light": "#c9c9c9"}},
+  "under": [
+    {
+      "when": "background",
+      "group": {
+        "opacity": {"dark": 1, "light": 0.2},
+        "mask": {
+          "rect": {
+            "x": -32,
+            "y": "h - 128",
+            "w": "w + 64",
+            "h": 128,
+            "fill": {
+              "radial": {"center": ["w / 2", "h"], "radius": ["(w + 64) / 2", 128], "stops": [[0, "#fff"], [1, "#000"]]}
+            }
+          }
+        },
+        "children": [
+          {
+            "rect": {
+              "x": -32,
+              "y": "h - 128",
+              "w": "w + 64",
+              "h": 128,
+              "fill": {"pattern": {"x": 0, "y": 0, "w": 96, "h": 48, "asset": "clerk-pattern.svg"}}
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

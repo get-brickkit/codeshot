@@ -1,0 +1,89 @@
+{
+  "extends": "rayso",
+  "background": "none",
+  "window": {
+    "radius": 12,
+    "fill": "rgba(0,0,0,0)",
+    "rings": [],
+    "shadows": {
+      "dark": [
+        [173, 48, 0, "rgba(0,0,0,0)"],
+        [110, 44, 0, "rgba(0,0,0,0.01)"],
+        [62, 37, 0, "rgba(0,0,0,0.05)"],
+        [28, 28, 0, "rgba(0,0,0,0.09)"],
+        [7, 15, 0, "rgba(0,0,0,0.1)"]
+      ],
+      "light": [
+        [173, 48, 0, "rgba(0,0,0,0)"],
+        [110, 44, 0, "rgba(0,0,0,0.01)"],
+        [62, 37, 0, "rgba(0,0,0,0.03)"],
+        [28, 28, 0, "rgba(0,0,0,0.05)"],
+        [7, 15, 0, "rgba(0,0,0,0.06)"]
+      ]
+    },
+    "shadows_without_background": true
+  },
+  "bar": {"height": 40, "cy": 20, "rule": {"dark": "#141818", "light": "#dfdfdf"}, "dots": {"r": 0}},
+  "title": {"spacing": 0.4, "color": {"dark": "#55d799", "light": "#0d9373"}, "x": 16},
+  "code": {"pad": [16, 16, 16]},
+  "under": [
+    {
+      "when": "background",
+      "rect": {"x": 0, "y": 0, "w": "w", "h": "h", "fill": {"dark": "#121212", "light": "#f6fbf9"}}
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": "w + 25 - 700",
+        "y": 0,
+        "w": 700,
+        "h": 600,
+        "fill": {
+          "radial": {
+            "center": ["w + 25 - 700 + 0.5899 * 700", "-0.072 * 600"],
+            "radius": ["0.4963 * 700", "0.5702 * 600"],
+            "stops": [[0.394, {"alpha": ["#0d9373", 0.1]}], [1, {"alpha": ["#000", 0]}]]
+          }
+        }
+      }
+    },
+    {
+      "when": "background",
+      "image": {
+        "asset": {"dark": "mintlify-pattern-dark.svg", "light": "mintlify-pattern-light.svg"},
+        "x": "w + 25 - 600",
+        "y": 0,
+        "w": 600,
+        "h": "600 * 640 / 790"
+      }
+    },
+    {
+      "rect": {
+        "x": "wx",
+        "y": "wy",
+        "w": "win_w",
+        "h": "win_h",
+        "fill": {"dark": "#070a08", "light": "#ffffff"},
+        "r": 12
+      }
+    },
+    {
+      "path": {
+        "d": "M{wx} {wy + 40}V{wy + 12}a12 12 0 0 1 12 -12H{wx + win_w - 12}a12 12 0 0 1 12 12V{wy + 40}Z",
+        "fill": {"dark": "#010201", "light": "#fcfcfc"}
+      }
+    }
+  ],
+  "over": [
+    {
+      "when": "title_size",
+      "rect": {
+        "x": "wx",
+        "y": "wy + 39",
+        "w": "title_w + 32",
+        "h": 1,
+        "fill": {"dark": "#55d799", "light": "#0d9373"}
+      }
+    }
+  ]
+}

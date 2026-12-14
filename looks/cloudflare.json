@@ -1,0 +1,37 @@
+{
+  "extends": "rayso",
+  "background": {"solid": {"dark": "#0c0c0c", "light": "#f5f5f5"}},
+  "window": {"radius": 0, "fill": "rgba(0,0,0,0)", "rings": [], "shadows": []},
+  "bar": {"height": 40, "cy": 20, "rule": {"dark": "#262626", "light": "#e5e5e5"}, "dots": {"r": 0}},
+  "title": {"mono": true, "size": 14, "spacing": 0, "color": {"dark": "#ededed", "light": "oklch(14.5% 0 0)"}, "x": 16},
+  "label": {
+    "font": "ibm-plex-mono",
+    "size": 14,
+    "inset": 16,
+    "cy": 20,
+    "color": {"dark": "#737373", "light": "oklch(70.8% 0 0)"}
+  },
+  "code": {"pad": [16, 16, 16]},
+  "colors": {"line": {"dark": "#262626", "light": "#e5e5e5"}},
+  "under": [
+    {
+      "rect": {"x": "wx", "y": "wy", "w": "win_w", "h": "win_h", "fill": {"dark": "#0c0c0c", "light": "#ffffff"}}
+    },
+    {"rect": {"x": "wx", "y": "wy", "w": "win_w", "h": 40, "fill": {"dark": "#0f0f0f", "light": "#fafafa"}}}
+  ],
+  "over": [
+    {
+      "when": "background",
+      "rect": {"x": "wx - 150", "y": "wy", "w": "max(1200, win_w + 300)", "h": 1, "fill": "line"}
+    },
+    {
+      "when": "background",
+      "rect": {"x": "wx - 150", "y": "wy + win_h - 1", "w": "max(1200, win_w + 300)", "h": 1, "fill": "line"}
+    },
+    {"when": "background", "rect": {"x": "wx", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line"}},
+    {
+      "when": "background",
+      "rect": {"x": "wx + win_w - 1", "y": "wy - 150", "w": 1, "h": "win_h + 300", "fill": "line"}
+    }
+  ]
+}

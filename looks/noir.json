@@ -1,0 +1,11 @@
+{
+  "extends": "rayso",
+  "background": "none",
+  "window": {"fill": {"dark": "rgba(0,0,0,0.9)", "light": "rgba(255,255,255,0.95)"}},
+  "under": [
+    {
+      "when": "background",
+      "image": {"asset": "distortion.webp", "x": 0, "y": 0, "w": "w", "h": "h", "fit": "cover"}
+    }
+  ]
+}

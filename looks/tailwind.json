@@ -1,0 +1,208 @@
+{
+  "extends": "rayso",
+  "background": "none",
+  "window": {
+    "radius": 8,
+    "fill": {"dark": "#1e293b", "light": "rgba(255,255,255,0.75)"},
+    "rings": {
+      "dark": [[-0.5, 1, "rgba(210,241,255,0.25)"]],
+      "light": [[-0.5, 1, "rgba(210,241,255,0.25)"], [0.5, 1, "rgba(15,23,42,0.1)"]]
+    },
+    "shadows": {"dark": [], "light": [[2, 4, 0, "rgba(0,0,0,0.06)"]]},
+    "shadows_without_background": true
+  },
+  "bar": {
+    "height": 35,
+    "cy": 17.5,
+    "rule": {"dark": "rgba(255,255,255,0.1)", "light": "rgba(0,0,0,0.1)"},
+    "dots": {"r": 5, "x": 18, "step": 19, "color": {"dark": "#475569", "light": "#e2e8f0"}}
+  },
+  "title": {"show": false},
+  "code": {"pad": [16, 17, 17]},
+  "colors": {
+    "clear": {"dark": "rgba(255,255,255,0)", "light": "rgba(2,6,23,0)"},
+    "line": {"dark": "rgba(255,255,255,0.1)", "light": "rgba(2,6,23,0.1)"}
+  },
+  "under": [
+    {
+      "when": "background",
+      "rect": {"x": 0, "y": 0, "w": "w", "h": "h", "fill": {"dark": "#0f172a", "light": "#ffffff"}}
+    },
+    {
+      "when": "background",
+      "image": {
+        "asset": "tailwind-beams.webp",
+        "x": {"dark": "w / 2 - 646.5 - 200", "light": "w / 2 - 646.5"},
+        "y": {"dark": -200, "light": 0},
+        "w": 1293,
+        "h": 350
+      }
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": "wx + 1 - 64",
+        "y": "wy + 1 - 24",
+        "w": "((win_w - 2) + 128)",
+        "h": 1,
+        "fill": {
+          "linear": {
+            "from": ["wx + 1 - 64", 0],
+            "to": ["wx + 1 - 64 + ((win_w - 2) + 128)", 0],
+            "stops": [
+              [0, "clear"],
+              ["64 / ((win_w - 2) + 128)", "line"],
+              ["1 - 64 / ((win_w - 2) + 128)", "line"],
+              [1, "clear"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": "wx + 1 - 64",
+        "y": "wy + 1 + (win_h - 2) + 24 - 1",
+        "w": "((win_w - 2) + 128)",
+        "h": 1,
+        "fill": {
+          "linear": {
+            "from": ["wx + 1 - 64", 0],
+            "to": ["wx + 1 - 64 + ((win_w - 2) + 128)", 0],
+            "stops": [
+              [0, "clear"],
+              ["64 / ((win_w - 2) + 128)", "line"],
+              ["1 - 64 / ((win_w - 2) + 128)", "line"],
+              [1, "clear"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": "wx + 1 - 24",
+        "y": "wy + 1 - 64",
+        "w": 1,
+        "h": "((win_h - 2) + 128)",
+        "fill": {
+          "linear": {
+            "from": [0, "wy + 1 - 64"],
+            "to": [0, "wy + 1 - 64 + ((win_h - 2) + 128)"],
+            "stops": [
+              [0, "clear"],
+              ["64 / ((win_h - 2) + 128)", "line"],
+              ["1 - 64 / ((win_h - 2) + 128)", "line"],
+              [1, "clear"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "when": "background",
+      "rect": {
+        "x": "wx + 1 + (win_w - 2) + 24 - 1",
+        "y": "wy + 1 - 64",
+        "w": 1,
+        "h": "((win_h - 2) + 128)",
+        "fill": {
+          "linear": {
+            "from": [0, "wy + 1 - 64"],
+            "to": [0, "wy + 1 - 64 + ((win_h - 2) + 128)"],
+            "stops": [
+              [0, "clear"],
+              ["64 / ((win_h - 2) + 128)", "line"],
+              ["1 - 64 / ((win_h - 2) + 128)", "line"],
+              [1, "clear"]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "when": "background",
+      "group": {
+        "clip": {
+          "rect": {
+            "x": "wx + 1 + 20",
+            "y": "wy + 1 + (win_h - 2) + 24 - 1",
+            "w": "(win_w - 2)",
+            "h": 32,
+            "fill": "#000"
+          }
+        },
+        "children": [
+          {
+            "group": {
+              "blur": 4,
+              "children": [
+                {
+                  "rect": {
+                    "x": "wx + 1 + 20",
+                    "y": "wy + 1 + (win_h - 2) + 24 - 1 - 1",
+                    "w": "min(640, max(224, 0.8 * (win_w - 2)))",
+                    "h": 2,
+                    "fill": {
+                      "linear": {
+                        "from": ["wx + 1 + 20", 0],
+                        "to": ["wx + 1 + 20 + min(640, max(224, 0.8 * (win_w - 2)))", 0],
+                        "stops": [
+                          [0, {"alpha": ["#38bdf8", 0]}],
+                          [0.3229, "#0ea5e9"],
+                          [0.6719, {"alpha": ["#ec4899", 0.3]}],
+                          [1, {"alpha": ["#ec4899", 0]}]
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "blur_region": [
+                "wx + 1 + 20 - 20",
+                "wy + 1 + (win_h - 2) + 24 - 1 - 20",
+                "min(640, max(224, 0.8 * (win_w - 2))) + 40",
+                40
+              ]
+            }
+          },
+          {
+            "group": {
+              "blur": 1,
+              "children": [
+                {
+                  "rect": {
+                    "x": "wx + 1 + 20",
+                    "y": "wy + 1 + (win_h - 2) + 24 - 1 - 1",
+                    "w": "min(640, max(224, 0.8 * (win_w - 2)))",
+                    "h": 2,
+                    "fill": {
+                      "linear": {
+                        "from": ["wx + 1 + 20", 0],
+                        "to": ["wx + 1 + 20 + min(640, max(224, 0.8 * (win_w - 2)))", 0],
+                        "stops": [
+                          [0, {"alpha": ["#38bdf8", 0]}],
+                          [0.3229, "#0ea5e9"],
+                          [0.6719, {"alpha": ["#ec4899", 0.3]}],
+                          [1, {"alpha": ["#ec4899", 0]}]
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
+              "blur_region": [
+                "wx + 1 + 20 - 20",
+                "wy + 1 + (win_h - 2) + 24 - 1 - 20",
+                "min(640, max(224, 0.8 * (win_w - 2))) + 40",
+                40
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

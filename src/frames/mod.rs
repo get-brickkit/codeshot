@@ -1,32 +1,9 @@
-//! How each theme's window looks. ray.so draws most themes in its DefaultFrame and gives each
-//! partner theme a frame of its own (app/(navigation)/(code)/components/frames/*); each of
-//! those is ported in a file here. Looks written as data (`looks/*.json`, see looks.rs) come first:
-//! `rayso`, the brickkit.dev code window `brick`, and `vercel`.
+//! How each theme's window looks: the types a look is built into. Every look is data
+//! (`looks/*.json`, see looks.rs and looks/FORMAT.md).
 
 use crate::color::Rgba;
 use crate::theme::{Frame, Theme};
-use base64::Engine;
 use serde_json::Value;
-
-mod auth0;
-mod aws;
-mod browserbase;
-mod clerk;
-mod cloudflare;
-mod default;
-mod e2b;
-mod elevenlabs;
-mod firecrawl;
-mod gemini;
-mod mintlify;
-mod nuxt;
-mod openai;
-mod prisma;
-mod resend;
-mod stripe;
-mod supabase;
-mod tailwind;
-mod triggerdev;
 
 /// The window's measurements and colors.
 pub struct Style {
@@ -117,18 +94,9 @@ pub struct Geom<'a> {
     pub win_h: f32,
 }
 
-/// SVG drawn between the background and the window, and over everything.
-#[derive(Default)]
-pub struct Decor {
-    pub under: String,
-    pub over: String,
-}
-
 pub struct Look {
     pub style: Style,
     pub background: Background,
-    /// Code-drawn decorations, for the frames not yet written as data.
-    pub decorate: Option<fn(&Geom) -> Decor>,
     /// Shapes of a look file, drawn under the window and over everything.
     pub under: Vec<crate::looks::Shape>,
     pub over: Vec<crate::looks::Shape>,
@@ -136,53 +104,18 @@ pub struct Look {
 
 pub fn look(theme: &Theme, dark: bool) -> Result<Look, String> {
     let id = if theme.frame == Frame::Brick { "brick" } else { theme.id.as_str() };
-    let has_data = crate::looks::has(id);
-    if let Some(look) = &theme.look {
-        let name = format!("{} (look)", theme.file.as_deref().unwrap_or(&theme.id));
-        // A look without `extends` builds on the look its theme would have had.
-        let mut look = look.clone();
-        if let Some(o) = look.as_object_mut() {
-            o.entry("extends").or_insert(Value::from(if has_data { id } else { "rayso" }));
+    // A theme without a look of its own wears ray.so's default window.
+    let id = if crate::looks::has(id) { id } else { "rayso" };
+    match &theme.look {
+        Some(look) => {
+            let name = format!("{} (look)", theme.file.as_deref().unwrap_or(&theme.id));
+            // A look without `extends` builds on the look its theme would have had.
+            let mut look = look.clone();
+            if let Some(o) = look.as_object_mut() {
+                o.entry("extends").or_insert(Value::from(id));
+            }
+            crate::looks::build(&name, look, theme, dark)
         }
-        return crate::looks::build(&name, look, theme, dark);
+        None => crate::looks::builtin(id, theme, dark),
     }
-    if has_data {
-        return crate::looks::builtin(id, theme, dark);
-    }
-    Ok(match id {
-        "auth0" => auth0::look(theme, dark),
-        "aws" => aws::look(theme, dark),
-        "browserbase" => browserbase::look(theme, dark),
-        "clerk" => clerk::look(theme, dark),
-        "cloudflare" => cloudflare::look(theme, dark),
-        "e2b" => e2b::look(theme, dark),
-        "elevenlabs" => elevenlabs::look(theme, dark),
-        "firecrawl" => firecrawl::look(theme, dark),
-        "gemini" => gemini::look(theme, dark),
-        "mintlify" => mintlify::look(theme, dark),
-        "nuxt" => nuxt::look(theme, dark),
-        "openai" => openai::look(theme, dark),
-        "prisma" => prisma::look(theme, dark),
-        "resend" => resend::look(theme, dark),
-        "stripe" => stripe::look(theme, dark),
-        "supabase" => supabase::look(theme, dark),
-        "tailwind" => tailwind::look(theme, dark),
-        "triggerdev" => triggerdev::look(theme, dark),
-        _ => default::look(theme, dark),
-    })
-}
-
-/// ray.so's DefaultFrame (app/globals.css frame colors, DefaultFrame.module.css), which most frames build on.
-pub fn rayso(theme: &Theme, dark: bool) -> Look {
-    crate::looks::builtin("rayso", theme, dark).unwrap_or_else(|e| panic!("{e}"))
-}
-
-/// An `<image>` of a built-in asset, stretched or tiled by `extra` attributes.
-pub fn image(data: &[u8], mime: &str, x: f32, y: f32, w: f32, h: f32, extra: &str) -> String {
-    let b64 = base64::engine::general_purpose::STANDARD.encode(data);
-    format!(r#"<image x="{x}" y="{y}" width="{w}" height="{h}" href="data:{mime};base64,{b64}" {extra}/>"#)
-}
-
-pub fn hex(s: &str) -> Rgba {
-    crate::color::parse(s).unwrap_or(Rgba::hex(255, 0, 255, 1.0))
 }
