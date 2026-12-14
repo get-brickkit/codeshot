@@ -60,14 +60,9 @@
       </div>
 
       <div id="stage" aria-live="polite">
-        <div id="sheet"><canvas id="dither" aria-hidden="true"></canvas><div id="svg" aria-hidden="true"></div><textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Code"></textarea></div>
-        <div class="zoom" role="group" aria-label="Zoom">
-          <button id="zout" type="button" aria-label="Zoom out">&minus;</button>
-          <button id="zfit" type="button" title="Fit to the canvas" aria-label="Fit to the canvas">100%</button>
-          <button id="zin" type="button" aria-label="Zoom in">+</button>
-        </div>
+        <div id="fit"><div id="sheet"><canvas id="dither" aria-hidden="true"></canvas><div id="svg" aria-hidden="true"></div><textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Code"></textarea></div></div>
       </div>
-      <p class="hint">Paste anywhere. With nothing selected, <kbd id="kbd">Ctrl C</kbd> copies the image. Zoom with Ctrl and scroll, drag the canvas to move it, double-click to fit.</p>
+      <p class="hint">Paste anywhere. With nothing selected, <kbd id="kbd">Ctrl C</kbd> copies the image.</p>
       <noscript><p class="hint">plaq needs JavaScript to draw the image.</p></noscript>
     </main>
 
